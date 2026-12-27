@@ -23,8 +23,8 @@ Use these acceptance checkpoints:
 1. **Architecture:** define and review the public interface, versioned result
    contract and agreed hierarchy before implementing the shared orchestration.
 2. **Implementation:** all three existing adapters work through the unified
-   entry point; verify behavioral equivalence and legacy compatibility using
-   the existing acceptance scenarios and focused regression tests.
+   entry point; verify behavioral equivalence and legacy compatibility within
+   the baselines below using existing acceptance scenarios and focused regression tests.
 3. **Integration readiness:** verify isolated module installation and
    representative consumer invocation/compatibility without changing live
    consumer configurations. Record environmental limitations separately from
@@ -105,8 +105,9 @@ and checking its job membership did not resolve this.
 
 The legacy Pester harness passed separately. The untouched legacy Python
 launcher suite passed 6/10 under Node 26; four legacy Node scenarios failed
-outside its documented Node 24 environment. Node 24 was unavailable, so
-legacy Node equivalence on that runtime remains unverified.
+outside its documented Node 24 environment. Node 24 was unavailable for this
+Windows run; legacy equivalence on that host remains unverified. Historical
+Linux Node 24 evidence is recorded below.
 
 The three unsuccessful substantive verification cycles reached the stop limit:
 the initial fixture/alias failures and two unsuccessful timeout correction
@@ -114,6 +115,34 @@ cycles. Do not retry the same suite unchanged. Resume with a bounded native
 diagnostic that identifies which processes are members of the verification
 job at timeout and distinguishes termination from a log-drain failure;
 then verify the exited-worker and live-worker cases before accepting P0.
+
+#### Runtime compatibility and consumer dependencies
+
+- Retain Node 24 as the supported minimum for the unified native Node adapter;
+  verify the new interface on Node 24 and Node 26. Provision an isolated,
+  verified runtime if needed, within the applicable tooling authorization.
+- Freeze both legacy launchers at their existing supported baselines. Use
+  Node 24 for legacy Node regression/equivalence evidence; do not extend
+  `VerifyProject.py` to Node 26 or treat failures outside its supported baseline
+  as P0 defects. Preserve existing Pester and Python unittest behavior.
+- [WorkflowOrchestrator](https://github.com/Fraggis/WorkflowOrchestrator/blob/0643e1e4c532ca5c249e4da35bd42a3f01df0589/Scheduler/ValidateRecommendationCandidate.js)
+  directly fetches a SHA-pinned `VerifyProject.py` and its adapters, invokes
+  `python3`, and consumes the structured result, counts and native exit codes.
+  Its [verification evidence](https://github.com/Fraggis/WorkflowOrchestrator/blob/0643e1e4c532ca5c249e4da35bd42a3f01df0589/IMPROVEMENTS.md)
+  records Node 24.24.0 and Python 3.12.16; 126 JavaScript and 53 Python tests
+  passed for the recorded watchdog candidate.
+- [JobSearch](https://github.com/Fraggis/JobSearch/blob/bd796d8958a8e8ddbe9458a3911b5130ebeed6c9/Candidates/ALERT_INTAKE_VALIDATION.md)
+  uses the cross-language harness for Node and Python checks, including via
+  WorkflowOrchestrator's candidate-validation scripts.
+- [AgentAudit](https://github.com/Fraggis/AgentAudit/blob/7f366b5bcecbeb892db419a68d469ab7a2b67087/README.md)
+  uses the installed legacy `PowerShellVerification` 0.1.0 module at its
+  reviewed public pin. No Python-launcher dependency was established there.
+
+These are evidenced consumer dependencies, not an exhaustive inventory of
+untracked local or external usage. Keep current pins and deployments unchanged
+in P0. Legacy retirement requires verified consumer migration in P1.
+
+#### Implementation checklist
 
 - [x] Design the public command and versioned result contract. Define outcome,
   exit-code, count, diagnostic, logging and compatibility semantics, including
@@ -138,7 +167,8 @@ then verify the exited-worker and live-worker cases before accepting P0.
   in reusable framework adapters.
 - [ ] Migrate Pester, Python unittest and native Node tests incrementally, reusing
   existing implementation and acceptance tests. Keep `Invoke-PesterVerification`
-  and `VerifyProject.py` compatible until consumer migration is verified.
+  and `VerifyProject.py` compatible within their frozen baselines until consumer
+  migration is verified.
   Strengthen Pester count/selected-file reconciliation and retained stack-trace
   assertions; verify Windows behavior for cross-language execution including
   process-tree termination. Do not claim existing runtime evidence for the
@@ -157,6 +187,13 @@ then verify the exited-worker and live-worker cases before accepting P0.
   entry points and duplicate launchers only after equivalent behavior and
   consumer installation are demonstrated. Confirm stronger physical
   source-checkout isolation if required.
+- [ ] For WorkflowOrchestrator and JobSearch, establish that PowerShell is
+  available in the actual attended and unattended ChatGPT verification hosts;
+  verify pinned installation/invocation, compact JSON result consumption,
+  counts/outcomes and exit-code handling against the existing candidate-validator
+  contract before changing pins. If the required runtime is unavailable, retain
+  the frozen legacy pin until a supported migration is demonstrated. Migrate
+  AgentAudit's installed PowerShell module separately.
 - [ ] Establish versioned releases and straightforward module installation;
   evaluate PowerShell Gallery distribution and automatic provisioning.
 - [ ] Define diagnostic retention management.
