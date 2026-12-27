@@ -2,8 +2,11 @@
 
 ## Roadmap — unified verification architecture (2026-12-27)
 
-Status: Planned. The target architecture and repository hierarchy are agreed;
-the implementation and migration have not started.
+Status: P0 provisional implementation on the feature branch; verification is
+**failed** for Windows timeout cleanup. Final audit acceptance remains
+**Blocked**: failed required verification, independently observed applied
+clean context unavailable, and incomplete candidate-bound audit evidence.
+No consumer migration or P1 work has started.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -83,11 +86,40 @@ documents. Add new framework directories as their implementations arrive.
 
 ### P0 — foundation and migration
 
-- [ ] Design the public command and versioned result contract. Define outcome,
+Architecture review accepted the [versioned interface and result contract](Docs/ResultContract.md)
+before implementation. The review tightened selection evidence, literal
+paths, timeout handling, and native-result precedence. The new module and
+adapter fixtures live in the agreed source and test hierarchy; the legacy
+launchers and their installation files are unchanged.
+
+Verification used PowerShell 7.7.1, Pester 6.2.0, Node 26.15.0 and Python
+3.15.2 on Windows. The earlier 26/26 focused pass covered live-worker
+descendants, not a worker that exited while a descendant held its pipes.
+The Reviewer found that gap, unbounded Pester worker diagnostics, and a
+non-string Node configuration match. The expanded verification passed
+metadata, long-diagnostic, ordinary adapter and isolated-install cases,
+but failed all three Windows timeout cases (27/30; wrapper exit 2).
+The timeout outcome was retained, but teardown did not settle and the
+descendants remained alive. Attaching the waiting supervisor's actual PID
+and checking its job membership did not resolve this.
+
+The legacy Pester harness passed separately. The untouched legacy Python
+launcher suite passed 6/10 under Node 26; four legacy Node scenarios failed
+outside its documented Node 24 environment. Node 24 was unavailable, so
+legacy Node equivalence on that runtime remains unverified.
+
+The three unsuccessful substantive verification cycles reached the stop limit:
+the initial fixture/alias failures and two unsuccessful timeout correction
+cycles. Do not retry the same suite unchanged. Resume with a bounded native
+diagnostic that identifies which processes are members of the verification
+job at timeout and distinguishes termination from a log-drain failure;
+then verify the exited-worker and live-worker cases before accepting P0.
+
+- [x] Design the public command and versioned result contract. Define outcome,
   exit-code, count, diagnostic, logging and compatibility semantics, including
   framework-specific extensions and unavailable counts. Preserve explicit
   framework-specific test selection and required build prerequisites.
-- [ ] Evaluate optional framework resolution as part of the command design:
+- [x] Evaluate optional framework resolution as part of the command design:
   explicit `-Framework` wins, then explicit project configuration (if supported),
   then unambiguous deterministic evidence from the selected tests and project
   metadata. Do not guess from ambiguous filename extensions, installed tools
@@ -97,9 +129,9 @@ documents. Add new framework directories as their implementations arrive.
   unambiguous detection, ambiguity, conflict and missing evidence with focused
   tests. Configuration format and exact selection parameters remain design
   decisions.
-- [ ] Establish the agreed module and repository hierarchy, preserving existing
+- [x] Establish the agreed module and repository hierarchy, preserving existing
   consumer installation and invocation contracts during the transition.
-- [ ] Consolidate shared deterministic orchestration: project/selection
+- [ ] Consolidate and verify shared deterministic orchestration: project/selection
   validation, runtime availability, process lifecycle/isolation, timeouts,
   log management, structured-result validation, outcome/exit codes and JSON
   serialization. Keep native runner invocation, selection and interpretation
@@ -152,8 +184,6 @@ Use focused tests during incremental changes and broader regression verification
 at migration and release checkpoints. Do not silently fall back to raw runners
 or introduce project-local copies of reusable adapters. Consumer-specific
 selection/build policy stays in the consuming project.
-
-No implementation or new test execution is implied by this roadmap.
 
 ## Historical verification and adoption
 

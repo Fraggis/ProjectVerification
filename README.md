@@ -9,6 +9,25 @@ that you have reviewed. Keep the checkout separate from the project under test.
 The wrappers run test code with your permissions; subprocess isolation is not a
 security sandbox. Share only redacted diagnostics, not raw logs or worker results.
 
+## Unified module (P0 preview)
+
+For isolated evaluation, copy the contents of
+`Source/ProjectVerification` into `ProjectVerification/0.1.0` under a
+PowerShell module directory. This does not replace the legacy installations
+below. From the project under test:
+
+```powershell
+Import-Module ProjectVerification -RequiredVersion 0.1.0
+Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath './Tests/Example.Tests.ps1'
+$verificationExit = $LASTEXITCODE
+```
+
+See the [versioned result contract](Docs/ResultContract.md) for Node and
+unittest selections, runtime requirements, and diagnostic retention.
+This feature-branch preview is not a release or a migration of existing consumers.
+The current Windows timeout fixtures reproduce surviving descendant processes;
+do not depend on this preview for process-tree cleanup. See [Tracking](Tracking.md).
+
 ## PowerShellVerification
 
 A development module for running explicitly selected Pester files in an isolated,
