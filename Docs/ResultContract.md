@@ -64,7 +64,8 @@ the evidence and exit agree. No tests, an entirely skipped selection, missing
 prerequisites, invalid selection and unresolved framework are `blocked`.
 Invalid/missing results after launch, runner errors, inconsistent status and
 timeouts are `execution-error`. A waiting launcher establishes a Windows job
-or POSIX process group before running tests. On timeout, stop that execution
+or POSIX process group before running tests. On Windows the native worker is
+created suspended and its membership is verified before it runs. On timeout, stop that execution
 scope even if the worker has exited, bound teardown and retain logs. If a
 scope cannot be established, the native runner is not started. A termination
 exit from the supervisor is not reported as the native worker's exit.

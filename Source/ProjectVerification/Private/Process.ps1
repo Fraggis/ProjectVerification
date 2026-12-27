@@ -24,6 +24,13 @@ function Stop-VerificationProcess($Process, $Job, [int]$GroupLeader) {
     elseif (!$Process.HasExited) { $Process.Kill($true) }
 }
 
+function Read-VerificationNativeExit($Path) {
+    if (![IO.File]::Exists($Path) -or [IO.FileInfo]::new($Path).Length -gt 12) { return }
+    $code = 0
+    if ([int]::TryParse([IO.File]::ReadAllText($Path), [Globalization.NumberStyles]::AllowLeadingSign,
+        [Globalization.CultureInfo]::InvariantCulture, [ref]$code)) { $code }
+}
+
 function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $StderrPath, [int]$TimeoutSeconds,
     [switch]$OwnProcessTree) {
     if ($OwnProcessTree) {
@@ -31,7 +38,9 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
             Add-Type -Path (Join-Path $PSScriptRoot 'VerificationProcessScope.cs')
         }
         $request = Join-Path (Split-Path -Parent $LogPath) 'command.json'
+        $nativeExitPath = Join-Path (Split-Path -Parent $LogPath) 'native-exit.txt'
         $Command.WorkingDirectory = $WorkingDirectory
+        $Command.NativeExitPath = $nativeExitPath
         $Command | ConvertTo-Json -Depth 4 -Compress | Set-Content -LiteralPath $request -Encoding utf8
         $binary = if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' }
         $Command = @{
@@ -48,6 +57,7 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
     $process.StartInfo.RedirectStandardInput = [bool]$OwnProcessTree
     $logs = [Collections.Generic.List[IO.FileStream]]::new()
     $job = $null
+    $gate = 'run'
     $groupLeader = 0
     $started = $false
     $done = $false
@@ -66,7 +76,10 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
                 # The ready line is emitted by the waiting script, not by an
                 # application activation shim that can have a different PID.
                 $supervisor = [Diagnostics.Process]::GetProcessById($supervisorId)
-                try { $job = [ProjectVerification.VerificationJob]::Attach($supervisor.SafeHandle) }
+                try {
+                    $job = [ProjectVerification.VerificationJob]::Attach($supervisor.SafeHandle)
+                    $gate = 'run:' + $job.ShareWith($supervisor.SafeHandle)
+                }
                 finally { $supervisor.Dispose() }
             }
             else { $groupLeader = $supervisorId }
@@ -75,7 +88,7 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
         $drain = [Threading.Tasks.Task]::WhenAll([Threading.Tasks.Task[]]@($stdout, $stderr))
         $deadline = [Diagnostics.Stopwatch]::StartNew()
         if ($OwnProcessTree) {
-            $process.StandardInput.WriteLine('run')
+            $process.StandardInput.WriteLine($gate)
             $process.StandardInput.Close()
         }
         $remaining = [Math]::Max(0, $TimeoutSeconds * 1000 - $deadline.ElapsedMilliseconds)
@@ -83,6 +96,14 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
         $remaining = [Math]::Max(0, $TimeoutSeconds * 1000 - $deadline.ElapsedMilliseconds)
         if ($finished -and $drain.Wait([int]$remaining)) {
             $done = $true
+            if ($OwnProcessTree) {
+                $nativeExit = Read-VerificationNativeExit $nativeExitPath
+                if ($null -eq $nativeExit -or $nativeExit -ne $process.ExitCode) {
+                    return @{ exitCode = $null; timedOut = $false
+                        executionError = 'The supervisor exited without a reconciled native exit receipt.' }
+                }
+                return @{ exitCode = $nativeExit; timedOut = $false }
+            }
             return @{ exitCode = $process.ExitCode; timedOut = $false }
         }
         $timeoutResult = @{ exitCode = $null; timedOut = $true }
@@ -94,7 +115,8 @@ function Invoke-VerificationProcess($Command, $WorkingDirectory, $LogPath, $Stde
         }
         catch { $timeoutResult.cleanupError = $_.Exception.Message }
         # A terminated supervisor's exit is not the native test process exit.
-        if (($finished -or !$OwnProcessTree) -and $process.HasExited) { $timeoutResult.exitCode = $process.ExitCode }
+        if ($OwnProcessTree) { $timeoutResult.exitCode = Read-VerificationNativeExit $nativeExitPath }
+        elseif ($process.HasExited) { $timeoutResult.exitCode = $process.ExitCode }
         $done = $true
         return $timeoutResult
     }

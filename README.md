@@ -25,8 +25,9 @@ $verificationExit = $LASTEXITCODE
 See the [versioned result contract](Docs/ResultContract.md) for Node and
 unittest selections, runtime requirements, and diagnostic retention.
 This feature-branch preview is not a release or a migration of existing consumers.
-The current Windows timeout fixtures reproduce surviving descendant processes;
-do not depend on this preview for process-tree cleanup. See [Tracking](Tracking.md).
+The unified module passed the Windows timeout fixtures on the tested runtimes.
+The frozen legacy launcher has a separate Windows Node reporter limitation.
+See [Tracking](Tracking.md) for verification scope and audit status.
 
 ## PowerShellVerification
 

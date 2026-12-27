@@ -2,11 +2,10 @@
 
 ## Roadmap — unified verification architecture (2026-12-27)
 
-Status: P0 provisional implementation on the feature branch; verification is
-**failed** for Windows timeout cleanup. Final audit acceptance remains
-**Blocked**: failed required verification, independently observed applied
-clean context unavailable, and incomplete candidate-bound audit evidence.
-No consumer migration or P1 work has started.
+Status: P0 implementation and Windows verification complete on the feature
+branch. Final audit acceptance remains **Blocked**: independently observed
+applied clean context and complete candidate-bound audit evidence have not
+been established. No consumer migration or P1 work has started.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -92,29 +91,31 @@ paths, timeout handling, and native-result precedence. The new module and
 adapter fixtures live in the agreed source and test hierarchy; the legacy
 launchers and their installation files are unchanged.
 
-Verification used PowerShell 7.7.1, Pester 6.2.0, Node 26.15.0 and Python
-3.15.2 on Windows. The earlier 26/26 focused pass covered live-worker
-descendants, not a worker that exited while a descendant held its pipes.
-The Reviewer found that gap, unbounded Pester worker diagnostics, and a
-non-string Node configuration match. The expanded verification passed
-metadata, long-diagnostic, ordinary adapter and isolated-install cases,
-but failed all three Windows timeout cases (27/30; wrapper exit 2).
-The timeout outcome was retained, but teardown did not settle and the
-descendants remained alive. Attaching the waiting supervisor's actual PID
-and checking its job membership did not resolve this.
+The provisional checkpoint stopped after three unsuccessful cycles; the last
+Windows run was 27/30, with all three process-tree timeout cases failing.
+In the authorized recovery, a bounded native diagnostic showed that attaching
+only the supervisor did not capture the actual Node or Python descendants.
+The Windows launcher now starts the native worker suspended, verifies its
+membership in the same verification job, and resumes it only after that
+check. The same three probes then confirmed membership and termination,
+including an exited Python worker whose child still held the output pipes.
 
-The legacy Pester harness passed separately. The untouched legacy Python
-launcher suite passed 6/10 under Node 26; four legacy Node scenarios failed
-outside its documented Node 24 environment. Node 24 was unavailable for this
-Windows run; legacy equivalence on that host remains unverified. Historical
-Linux Node 24 evidence is recorded below.
+The seven-file wrapped Windows suite passed **32/32** (exit 0; PowerShell
+7.7.1, Pester 6.2.0, Python 3.15.2, Node 26.15.0), including the isolated
+module install, legacy Pester harness, live and exited-worker timeout cases,
+and the metadata and bounded-diagnostic regressions. A rejected native start
+also verifies that the supervisor's exit is not exposed as a native exit.
+The unified Node suite separately
+passed **5/5** on an isolated checksum-verified Node 24.24.0, including its
+timeout case. PowerShell parsing and whitespace checks passed.
 
-The three unsuccessful substantive verification cycles reached the stop limit:
-the initial fixture/alias failures and two unsuccessful timeout correction
-cycles. Do not retry the same suite unchanged. Resume with a bounded native
-diagnostic that identifies which processes are members of the verification
-job at timeout and distinguishes termination from a log-drain failure;
-then verify the exited-worker and live-worker cases before accepting P0.
+The unchanged legacy cross-language launcher passed 6/10 on Windows with
+Node 24.24.0. A separate literal-file reproduction confirmed that Node
+rejects the legacy drive-letter custom-reporter argument
+(`ERR_UNSUPPORTED_ESM_URL_SCHEME`); the unified adapter uses a file URL
+and passed. This is a frozen legacy Windows limitation, not a unified
+regression. No Linux runtime was available to repeat the historical
+Node 24 baseline below. The legacy launcher and consumer pins remain unchanged.
 
 #### Runtime compatibility and consumer dependencies
 
@@ -160,12 +161,12 @@ in P0. Legacy retirement requires verified consumer migration in P1.
   decisions.
 - [x] Establish the agreed module and repository hierarchy, preserving existing
   consumer installation and invocation contracts during the transition.
-- [ ] Consolidate and verify shared deterministic orchestration: project/selection
+- [x] Consolidate and verify shared deterministic orchestration: project/selection
   validation, runtime availability, process lifecycle/isolation, timeouts,
   log management, structured-result validation, outcome/exit codes and JSON
   serialization. Keep native runner invocation, selection and interpretation
   in reusable framework adapters.
-- [ ] Migrate Pester, Python unittest and native Node tests incrementally, reusing
+- [x] Migrate Pester, Python unittest and native Node tests incrementally, reusing
   existing implementation and acceptance tests. Keep `Invoke-PesterVerification`
   and `VerifyProject.py` compatible within their frozen baselines until consumer
   migration is verified.

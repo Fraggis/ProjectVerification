@@ -91,6 +91,9 @@ function Invoke-ProjectVerification {
             Add-VerificationDiagnostics $result @(@{ message = 'Verification timed out.' })
             if ($process.cleanupError) { Add-VerificationDiagnostics $result @(@{ message = $process.cleanupError }) }
         }
+        elseif ($process.executionError) {
+            Add-VerificationDiagnostics $result @(@{ message = $process.executionError })
+        }
         else {
             if (!(Test-Path -LiteralPath $result.resultPath -PathType Leaf)) {
                 throw 'The worker exited without a structured result.'
