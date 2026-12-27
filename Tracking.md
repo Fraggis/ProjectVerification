@@ -7,6 +7,20 @@ the MIT license. The installation contract and runtime files are unchanged.
 Historical verification results below describe the corresponding
 implementation, not a new suite run for the publication candidate.
 
+The public revision `0538f453668678529bba597e742a222514f0f57a` is the
+verified pin for a downstream consumer. Independent review confirmed its module
+manifest, module code, worker, and acceptance harness Git blobs match the
+previously accepted implementation. The installed module code and worker
+match the public pin byte-for-byte; the installed manifest has equivalent
+data with a line-ending difference. The existing installation was not
+changed and no runtime tests were rerun.
+
+The workflow rollout found both existing local configuration installations
+already current. Six CodexAgents files and four OpenSource project files
+matched their sources and receipt baselines and remained excluded from Git.
+The shared Codex registration was valid, with no pending transaction.
+No local configuration files were added to this repository.
+
 ## PowerShell module extraction
 
 The initial extraction and corrections were verified and accepted after
