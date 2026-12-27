@@ -5,6 +5,33 @@
 Status: Planned. The target architecture and repository hierarchy are agreed;
 the implementation and migration have not started.
 
+### Branch strategy and acceptance checkpoints
+
+Implement the roadmap on `feature/unified-verification`, branching from the
+current `main` containing this roadmap. Preserve any existing work on that
+branch; do not reset or recreate it if it already exists. Keep `main` stable
+and off-limits for implementation changes until explicit merge approval.
+Do not update consumers, their configuration mappings or published revision
+pins during P0. Keep existing installations usable on the supported revision.
+
+Work incrementally through P0 in the order below and record evidence in Tracking.
+Use these acceptance checkpoints:
+
+1. **Architecture:** define and review the public interface, versioned result
+   contract and agreed hierarchy before implementing the shared orchestration.
+2. **Implementation:** all three existing adapters work through the unified
+   entry point; verify behavioral equivalence and legacy compatibility using
+   the existing acceptance scenarios and focused regression tests.
+3. **Integration readiness:** verify isolated module installation and
+   representative consumer invocation/compatibility without changing live
+   consumer configurations. Record environmental limitations separately from
+   failures; missing evidence is not a pass.
+
+Complete and review P0 before starting P1. Actual consumer migration and
+publication are subsequent milestones, not prerequisites for beginning P0.
+Do not merge into `main` until the checkpoints are satisfied and the merge
+is explicitly approved.
+
 ### Target architecture
 
 Use one installable PowerShell module, `ProjectVerification`, with one
