@@ -2,10 +2,12 @@
 
 ## Roadmap — unified verification architecture (2026-12-27)
 
-Status: P0 implementation and Windows verification complete on the feature
-branch. Final audit acceptance remains **Blocked**: independently observed
-applied clean context and complete candidate-bound audit evidence have not
-been established. No consumer migration or P1 work has started.
+Status: P0 implementation and Windows verification complete at
+[`ee14eac`](https://github.com/Fraggis/ProjectVerification/commit/ee14eaca52875f9511faa1cfa8892e82811c883c).
+Final audit acceptance remains **Blocked**: independently observed applied clean
+context and complete candidate-bound audit evidence have not been established.
+Provisional P1 feature-branch development is now authorized while AgentAudit
+addresses these evidence gaps separately; no consumer migration has started.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -29,10 +31,16 @@ Use these acceptance checkpoints:
    consumer configurations. Record environmental limitations separately from
    failures; missing evidence is not a pass.
 
-Complete and review P0 before starting P1. Actual consumer migration and
-publication are subsequent milestones, not prerequisites for beginning P0.
-Do not merge into `main` until the checkpoints are satisfied and the merge
-is explicitly approved.
+P0 implementation and verification are complete and independently re-reviewed.
+Proceed with provisional P1 under the shared policy for missing audit-only
+acceptance evidence; resolve that evidence separately through
+[AgentAudit's P0 audit-evidence recovery](https://github.com/Fraggis/AgentAudit/blob/feature/p0-auditor-integration/Docs/Tracking.md#p0-audit-evidence-recovery).
+Keep the P0 checkpoint and evidence identifiable. Reuse unchanged passing checks;
+rerun only affected checks as needed. This is not P0 acceptance, a waiver of P1's
+own verification/review/audit requirements, or promotion authorization.
+P0 and P1 acceptance, stable consumer pin changes, live configuration changes,
+release and merge remain gated by the required audit evidence and applicable
+approvals. Keep `main` untouched.
 
 ### Target architecture
 
@@ -176,6 +184,13 @@ in P0. Legacy retirement requires verified consumer migration in P1.
   migrated implementation.
 
 ### P1 — public project and consumer integration
+
+Status: Authorized to proceed provisionally on `feature/unified-verification`.
+Prepare the public documentation, CI, packaging and consumer migration candidates;
+verify integration in isolated environments. Work on other repositories requires
+separate scoped branch authorization. Do not change live consumer deployments or
+retire existing supported entry points until the migration and acceptance gates
+are met. Report any remaining runtime or audit limitation independently.
 
 - [ ] Improve the public-facing README, establish Development guidance, add
   deterministic CI and repository ignore rules. Present the project as reusable
