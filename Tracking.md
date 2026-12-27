@@ -1,6 +1,136 @@
 # Tracking
 
-## Publication preparation
+## Roadmap — unified verification architecture (2026-12-27)
+
+Status: Planned. The target architecture and repository hierarchy are agreed;
+the implementation and migration have not started.
+
+### Target architecture
+
+Use one installable PowerShell module, `ProjectVerification`, with one
+framework-independent public verification entry point,
+`Invoke-ProjectVerification`. PowerShell owns shared orchestration; adapters
+invoke native test frameworks and retain their structured result semantics.
+Require additional runtimes only for adapters that need them. Do not retain
+a parallel cross-language orchestrator as a second permanent public interface.
+
+The agreed target repository hierarchy is:
+
+```text
+ProjectVerification/
+├── .github/
+│   └── workflows/
+│       └── verify.yml
+├── Source/
+│   └── ProjectVerification/
+│       ├── ProjectVerification.psd1
+│       ├── ProjectVerification.psm1
+│       ├── Public/
+│       │   └── Invoke-ProjectVerification.ps1
+│       ├── Private/
+│       └── Adapters/
+│           ├── Pester/
+│           ├── PythonUnittest/
+│           └── NodeTest/
+├── Tests/
+│   ├── Core/
+│   └── Adapters/
+│       ├── Pester/
+│       ├── PythonUnittest/
+│       └── NodeTest/
+├── Docs/
+│   └── ResultContract.md
+├── .gitignore
+├── LICENSE
+├── README.md
+├── Development.md
+└── Tracking.md
+```
+
+Source contains the installable module and native adapter helpers, not separate
+language-specific products. Tests are grouped by responsibility. README is
+consumer-facing, Development records development and contribution guidance,
+ResultContract is the authoritative shared result contract, and Tracking records
+milestones and outstanding work. Avoid duplicating canonical guidance between
+documents. Add new framework directories as their implementations arrive.
+
+### P0 — foundation and migration
+
+- [ ] Design the public command and versioned result contract. Define outcome,
+  exit-code, count, diagnostic, logging and compatibility semantics, including
+  framework-specific extensions and unavailable counts. Preserve explicit
+  framework-specific test selection and required build prerequisites.
+- [ ] Evaluate optional framework resolution as part of the command design:
+  explicit `-Framework` wins, then explicit project configuration (if supported),
+  then unambiguous deterministic evidence from the selected tests and project
+  metadata. Do not guess from ambiguous filename extensions, installed tools
+  or broad project dependencies; block with actionable guidance if unresolved.
+  Report the selected framework and resolution method. Never expand test
+  selection as a side effect of framework detection. Cover explicit override,
+  unambiguous detection, ambiguity, conflict and missing evidence with focused
+  tests. Configuration format and exact selection parameters remain design
+  decisions.
+- [ ] Establish the agreed module and repository hierarchy, preserving existing
+  consumer installation and invocation contracts during the transition.
+- [ ] Consolidate shared deterministic orchestration: project/selection
+  validation, runtime availability, process lifecycle/isolation, timeouts,
+  log management, structured-result validation, outcome/exit codes and JSON
+  serialization. Keep native runner invocation, selection and interpretation
+  in reusable framework adapters.
+- [ ] Migrate Pester, Python unittest and native Node tests incrementally, reusing
+  existing implementation and acceptance tests. Keep `Invoke-PesterVerification`
+  and `VerifyProject.py` compatible until consumer migration is verified.
+  Strengthen Pester count/selected-file reconciliation and retained stack-trace
+  assertions; verify Windows behavior for cross-language execution including
+  process-tree termination. Do not claim existing runtime evidence for the
+  migrated implementation.
+
+### P1 — public project and consumer integration
+
+- [ ] Improve the public-facing README, establish Development guidance, add
+  deterministic CI and repository ignore rules. Present the project as reusable
+  native verification for human and AI-assisted development, not as a collection
+  of internal tools.
+- [ ] Migrate existing consumers to reviewed unified entry points, including
+  DeveloperEnvironment's repository-local launchers. Preserve project-specific
+  test selection, build prerequisites, package checks and CI behavior. Update
+  configuration mappings and verified revision pins as needed. Retire legacy
+  entry points and duplicate launchers only after equivalent behavior and
+  consumer installation are demonstrated. Confirm stronger physical
+  source-checkout isolation if required.
+- [ ] Establish versioned releases and straightforward module installation;
+  evaluate PowerShell Gallery distribution and automatic provisioning.
+- [ ] Define diagnostic retention management.
+
+### P2 — framework expansion and additional verification
+
+- [ ] Add pytest support.
+- [ ] Add LLVM lit and GoogleTest adapters, preserving focused selection,
+  build/rebuild requirements and native structured results.
+- [ ] Add a Mocha adapter for VS Code CMake Tools; preserve native Node test
+  support and each framework's distinct discovery and reporting semantics.
+- [ ] Investigate reusable static analysis and other deterministic verification
+  capabilities without expanding the shared test contract prematurely.
+
+### Acceptance and migration requirements
+
+For every migrated or new adapter, retain native structured evidence, validated
+counts and outcomes, compact machine-readable results, bounded failure diagnostics,
+local detailed logs, timeout and exit-code handling. Missing, empty, unverified
+or inconsistent results cannot pass. Verify representative pass, fail, skip,
+empty/missing results, runner errors and timeouts as applicable. Preserve
+existing public interfaces and output behavior until the verified migration;
+exercise installed-module use independently of source checkout and consumers.
+Use focused tests during incremental changes and broader regression verification
+at migration and release checkpoints. Do not silently fall back to raw runners
+or introduce project-local copies of reusable adapters. Consumer-specific
+selection/build policy stays in the consuming project.
+
+No implementation or new test execution is implied by this roadmap.
+
+## Historical verification and adoption
+
+### Publication preparation
 
 The public candidate preserves the two implementation milestones and uses
 the MIT license. The installation contract and runtime files are unchanged.
@@ -21,7 +151,7 @@ matched their sources and receipt baselines and remained excluded from Git.
 The shared Codex registration was valid, with no pending transaction.
 No local configuration files were added to this repository.
 
-## PowerShell module extraction
+### PowerShell module extraction
 
 The initial extraction and corrections were verified and accepted after
 independent review. Existing launchers and consumers remain unchanged.
@@ -42,17 +172,7 @@ but did not make the DeveloperEnvironment checkout physically inaccessible. Its
 cleanup initially failed because the current directory was in use; the owned
 temporary directory was subsequently removed successfully.
 
-Next integration milestone: user-scoped module installation and consumer
-integration. Confirm stronger physical source-checkout isolation if required. Static verification
-extraction and automatic provisioning remain deferred.
-
-Non-blocking follow-ups:
-- Strengthen reconciliation of worker-result counts and selected-file identities.
-- Make the retained diagnostic stack-trace acceptance assertion more precise.
-- Define future diagnostic retention management.
-
-
-## Cross-language verification MVP (2026-12-25)
+### Cross-language verification MVP (2026-12-25)
 
 - Added `VerifyProject.py` with native Node 24 and Python unittest adapters, compact JSON
   result, bounded diagnostics, retained detailed logs, timeout and exit-code handling.
@@ -60,33 +180,9 @@ Non-blocking follow-ups:
   (success, skipped, failure, missing/empty discovery, import/load errors, timeout).
 - The launchers share an outcome/count contract without changing the existing
   PowerShell module name, manifest, worker or consumer interfaces.
-- Windows acceptance for the cross-language launcher, unified Pester invocation
-  and automatic provisioning remain follow-ups.
 
-## Consumer adoption and adapter gaps (2026-12-25)
+### Consumer adoption (2026-12-25)
 
 The shared guidance has been adopted by consumers. Policy deployment is not
 evidence that consumer test suites ran. Existing Pester entry points do not
 require a new adapter.
-
-Non-blocking roadmap:
-
-- [ ] **DeveloperEnvironment:** migrate repository-local verification launchers
-  to reviewed ProjectVerification entry points, preserving project-specific
-  test selection, build prerequisites, package checks and existing CI behavior.
-  Retire duplicate launchers only after equivalent behavior is verified.
-- [ ] **LLVM:** add reusable adapters for lit and GoogleTest. Preserve LLVM's
-  focused test selection and build/rebuild requirements and native structured
-  results. Keep LLVM-specific policy in the consuming project.
-- [ ] **VS Code CMake Tools:** add a reusable Mocha adapter. The existing native
-  Node test adapter does not cover Mocha; preserve both frameworks and their
-  distinct discovery, exit-status and reporting semantics.
-
-For each new adapter, retain the shared contract: native structured evidence,
-compact machine-readable counts and outcomes, bounded failure diagnostics,
-local detailed logs, timeout and exit-code handling. Verify representative
-pass, fail, skip, empty/missing results and runner-error cases before adoption.
-Do not silently fall back to raw test runners or introduce project-local copies
-of reusable adapters.
-
-No implementation or test execution is implied by this roadmap.
