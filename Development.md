@@ -1,0 +1,85 @@
+# Development
+
+The installable module is under [Source/ProjectVerification](Source/ProjectVerification).
+New orchestration belongs there; framework-specific invocation and interpretation
+belong in its adapters. Keep the root legacy launchers and their dependencies
+unchanged until [consumer migration](Docs/ConsumerMigration.md) is verified.
+
+## Verification
+
+Use PowerShell 7.7.1+, Pester 6.2.0, Node 24+ and Python 3.11+ for the full
+Windows suite. Resolve and verify the actual executables and Pester module in
+the context that runs the checks. No build is required before these fixture
+tests. Use the reviewed bootstrap wrapper at
+[`0538f45`](https://github.com/Fraggis/ProjectVerification/commit/0538f453668678529bba597e742a222514f0f57a)
+so that the candidate does not attest to its own correctness.
+
+For a focused check, import that installed wrapper and pass only the affected
+Pester test files:
+
+```powershell
+Import-Module PowerShellVerification -RequiredVersion 0.1.0 -ErrorAction Stop
+Invoke-PesterVerification -ProjectRoot $PWD.Path -TestPath './Tests/Core/Package.Tests.ps1'
+$verificationExit = $LASTEXITCODE
+```
+
+For the full check, call [Invoke-ProjectChecks.ps1](Build/Invoke-ProjectChecks.ps1)
+with the verified PowerShell executable. It checks the bundled bootstrap
+against the reviewed revision (a checkout containing that Git object is
+required), then runs the explicit fixture suite sequentially. It requires the
+entire suite to execute and pass; skipped or missing tests do not satisfy CI.
+The [Windows workflow](.github/workflows/verify.yml) runs this with pinned
+Node 24 and 26 and Python, and verifies the PowerShell and Pester archive
+hashes before extracting them into runner-owned storage. It never uses the
+Windows legacy Node failure as a release or compatibility signal.
+
+## Build and install a candidate
+
+Build from an exact reviewed revision or an explicitly identified local
+candidate. A ZIP built from a working tree does not itself establish a Git
+provenance claim.
+
+```powershell
+$output = (New-Item -ItemType Directory -Path './artifacts').FullName
+$package = & ./Build/New-ProjectVerificationPackage.ps1 -OutputDirectory $output
+$package | ConvertTo-Json -Compress
+```
+
+The builder creates `ProjectVerification-<version>.zip`, reports its
+SHA-256, and refuses to replace an existing ZIP. It uses the manifest's
+explicit runtime file list, the license, sorted entry names and fixed
+timestamps. The archive contains `ProjectVerification/<version>/` and no
+repository checkout, tests, build tooling or legacy launcher. Use the
+[README installation procedure](README.md#quick-start) to evaluate it in a
+fresh module directory. The package tests invoke the installed module outside
+the checkout, covering all three frameworks and an unsuccessful process exit.
+
+CI attaches the ZIP and checksum only after both Node matrix legs succeed.
+An accepted release should bind a reviewed commit, a version matching the manifest, a package
+checksum, and verification for its advertised runtimes. Increment the module
+version for a changed release and the result schema version for a breaking
+result change. This workflow does not tag or publish a release.
+
+PowerShell Gallery distribution would simplify installation by name, but
+requires accepted release identity, publisher credentials and independent
+validation of Gallery packaging and dependency behavior. Keep the verified
+ZIP as the provisional route. Tool provisioning is automatic only on the
+disposable CI runner; consumer hosts should not silently install PowerShell
+or an adapter runtime.
+
+## Diagnostic retention
+
+The **caller** owns retained diagnostics. Keep the run directory referenced by
+`logPath`, `stderrLogPath` and `resultPath` while investigating or until an
+evidence handoff is complete. A retry creates its own directory; keep the runs
+needed to explain the eventual result. Save compact, redacted results when
+longer retention is needed. Do not commit raw logs, requests or worker results.
+
+For local cleanup, wait for the run and its descendants to stop, identify the
+exact run directory from the result, and remove only that directory when it is
+no longer required. Never purge the entire system temporary directory or
+remove another process's logs. There is no background deletion policy.
+
+On disposable CI runners the raw logs remain in the runner's temp storage.
+CI prints the machine-readable result and shares only the candidate ZIP and
+SHA-256 artifact (seven-day retention); raw logs are not uploaded.

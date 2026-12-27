@@ -6,8 +6,9 @@ Status: P0 implementation and Windows verification complete at
 [`ee14eac`](https://github.com/Fraggis/ProjectVerification/commit/ee14eaca52875f9511faa1cfa8892e82811c883c).
 Final audit acceptance remains **Blocked**: independently observed applied clean
 context and complete candidate-bound audit evidence have not been established.
-Provisional P1 feature-branch development is now authorized while AgentAudit
-addresses these evidence gaps separately; no consumer migration has started.
+Provisional P1 tooling and isolated migration candidates are implemented while
+AgentAudit addresses those evidence gaps separately. No live consumer migration
+or P2 work has started.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -192,7 +193,24 @@ separate scoped branch authorization. Do not change live consumer deployments or
 retire existing supported entry points until the migration and acceptance gates
 are met. Report any remaining runtime or audit limitation independently.
 
-- [ ] Improve the public-facing README, establish Development guidance, add
+The Windows CI matrix uses the reviewed bootstrap wrapper and pinned runtimes.
+The workflow gates the versioned ZIP and its checksum on both Node 24 and
+Node 26 jobs. Local native evidence: the full suite passed 36/36 on Node 26
+before the packaging link check was added; the affected package suite then
+passed 5/5 on each of Node 24 and Node 26 with wrapper and outer exit 0.
+The full local run's outer exit was not retained. The final package SHA-256
+matched the artifact used for both read-only consumer snapshot comparisons:
+DeveloperEnvironment 6/6 and an installed Pester consumer 19/19, matching
+their legacy wrappers. No real deployment or provider operations ran.
+
+The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
+test selection and per-framework native evidence, without assuming the old
+aggregate JSON layout. Local Windows evidence cannot establish availability
+in the actual attended or unattended verification hosts. Their pins are
+unchanged; validation on those hosts, live configuration changes, entry-point
+retirement, stable release and audit acceptance remain gated.
+
+- [x] Improve the public-facing README, establish Development guidance, add
   deterministic CI and repository ignore rules. Present the project as reusable
   native verification for human and AI-assisted development, not as a collection
   of internal tools.
@@ -210,9 +228,9 @@ are met. Report any remaining runtime or audit limitation independently.
   contract before changing pins. If the required runtime is unavailable, retain
   the frozen legacy pin until a supported migration is demonstrated. Migrate
   AgentAudit's installed PowerShell module separately.
-- [ ] Establish versioned releases and straightforward module installation;
-  evaluate PowerShell Gallery distribution and automatic provisioning.
-- [ ] Define diagnostic retention management.
+- [x] Prepare versioned candidate archives and documented module installation.
+  Evaluate PowerShell Gallery and provisioning; stable publication remains gated.
+- [x] Define diagnostic retention management.
 
 ### P2 — framework expansion and additional verification
 
