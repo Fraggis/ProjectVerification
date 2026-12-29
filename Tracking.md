@@ -218,6 +218,24 @@ matched the artifact used for both read-only consumer snapshot comparisons:
 DeveloperEnvironment 6/6 and an installed Pester consumer 19/19, matching
 their legacy wrappers. No real deployment or provider operations ran.
 
+The distribution checkpoint remains provisional. At `62bff47`, the successful
+[Windows push workflow](https://github.com/Fraggis/ProjectVerification/actions/runs/52620209036)
+produced a ZIP with SHA-256
+`856fee3574f698ec749a82b27eca63f8edab4072574802f23efc3c0d764165f4`.
+The 14 module files and the license matched the corresponding Git blobs after
+CRLF-to-LF normalization. Both isolated Windows consumer comparisons used the
+ZIP built from Git archive bytes, with
+SHA-256 `be2c94bf1d0a6aee43a7c5f927c084f1d7d31fe1ed1fecd29373fae9dfc33a86`.
+The package job now builds from the exact workflow commit's Git archive,
+with command-scoped `core.autocrlf=false`, retaining the existing builder,
+pinned runtime and Windows matrix. In a local Git fixture with all 16 exact
+source blobs (including builder and license), ordinary archive under
+`core.autocrlf=true` matched 0/16 blobs; the corrected archive matched 16/16.
+The module source pin remains `e741b3b8a20dedf30cf71868c902c25ef4312939`.
+Exact-candidate CI artifact download and checksum verification, and
+independent review closure, remain required before acceptance; do not change the consumer checksum to
+accommodate checkout conversion.
+
 The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
 test selection and per-framework native evidence, without assuming the old
 aggregate JSON layout. Local Windows evidence alone cannot establish availability in the actual
@@ -296,10 +314,12 @@ provisioning repositories requires separate scoped authorization.
 
 The remaining P1 MVP is adoption of the single unified command and removal of
 duplicated legacy implementation after adoption is verified. The reviewed
-module candidate is `e741b3b8a20dedf30cf71868c902c25ef4312939`; subsequent changes through `e67dfc6`
-are tracker-only. Use an exact immutable candidate (or a separately reviewed
-successor), not a moving feature head. Reuse the Windows isolated module and
-cloud compatibility evidence above; reverify only affected consumer surfaces.
+module candidate is `e741b3b8a20dedf30cf71868c902c25ef4312939`; subsequent changes through `62bff47`
+are tracker-only. The distribution correction changes only packaging workflow
+and guidance, not the module pin or runtime inputs. Use an exact immutable
+candidate (or a separately reviewed successor), not a moving feature head.
+Reuse the Windows isolated module and cloud compatibility evidence above;
+reverify only affected consumer surfaces.
 
 Prepare the independent consumer migration candidates in parallel: the public
 DeveloperEnvironment Pester integration, the separate installed Pester consumer,

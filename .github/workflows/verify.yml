@@ -58,14 +58,22 @@ jobs:
       - name: Build module ZIP
         shell: pwsh
         run: |
+          $commit = & git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $commit -cne $env:GITHUB_SHA) { throw 'Unexpected package source commit.' }
+          $archive = Join-Path $env:RUNNER_TEMP 'pv-source.zip'
+          $snapshot = Join-Path $env:RUNNER_TEMP 'pv-source'
+          & git -c core.autocrlf=false archive --format=zip "--output=$archive" $commit -- Build/New-ProjectVerificationPackage.ps1 Source/ProjectVerification LICENSE
+          if ($LASTEXITCODE -ne 0) { throw 'Could not archive package source.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $snapshot
           $runtime = & ./Build/Initialize-CIRuntimes.ps1 -Destination (Join-Path $env:RUNNER_TEMP 'pv-runtimes')
           $directory = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'pv-package')).FullName
           & $runtime.PowerShell -NoProfile -NonInteractive -CommandWithArgs '
               $ErrorActionPreference = "Stop"
-              $package = & ./Build/New-ProjectVerificationPackage.ps1 -OutputDirectory $args[0]
+              $builder = Join-Path $args[1] "Build/New-ProjectVerificationPackage.ps1"
+              $package = & $builder -OutputDirectory $args[0]
               $name = Split-Path -Leaf $package.Path
               "$($package.Sha256)  $name" | Set-Content -LiteralPath "$($package.Path).sha256" -Encoding ascii
-          ' $directory
+          ' $directory $snapshot
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

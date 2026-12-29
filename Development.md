@@ -55,6 +55,12 @@ fresh module directory. The package tests invoke the installed module outside
 the checkout, covering all three frameworks and an unsuccessful process exit.
 
 CI attaches the ZIP and checksum only after both Node matrix legs succeed.
+The package job checks its checkout against the workflow commit and builds from
+a `git -c core.autocrlf=false archive` snapshot of that commit, not Windows
+checkout-converted files. The setting is scoped to the archive command.
+For checksum comparison with a CI candidate, use the same pinned runtime and
+build from the extracted Git archive rather than a platform-converted working
+tree. The builder preserves the input file bytes.
 An accepted release should bind a reviewed commit, a version matching the manifest, a package
 checksum, and verification for its advertised runtimes. Increment the module
 version for a changed release and the result schema version for a breaking
