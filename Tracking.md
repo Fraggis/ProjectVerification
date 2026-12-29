@@ -292,6 +292,41 @@ provisioning repositories requires separate scoped authorization.
   Evaluate PowerShell Gallery and provisioning; stable publication remains gated.
 - [x] Define diagnostic retention management.
 
+#### P1 migration sequencing and completion gate
+
+The remaining P1 MVP is adoption of the single unified command and removal of
+duplicated legacy implementation after adoption is verified. The reviewed
+module candidate is `e741b3b8a20dedf30cf71868c902c25ef4312939`; subsequent changes through `e67dfc6`
+are tracker-only. Use an exact immutable candidate (or a separately reviewed
+successor), not a moving feature head. Reuse the Windows isolated module and
+cloud compatibility evidence above; reverify only affected consumer surfaces.
+
+Prepare the independent consumer migration candidates in parallel: the public
+DeveloperEnvironment Pester integration, the separate installed Pester consumer,
+and the cloud Node/unittest validator and its domain consumer. The latter two
+cloud-side repositories share one runtime bootstrap/result contract and should
+be coordinated as one workstream; do not introduce a second provisioning path.
+Keep each repository on its separately designated feature branch. Preserve
+existing CI, static analysis, release/package checks, literal test selections,
+counts, native/normalized exit semantics and rollback pins. A candidate branch
+or documentation change is not live adoption.
+
+Record the actual migrated consumer revisions and working installation or
+invocation evidence before marking their individual gates complete. Prepare
+migration candidates now regardless of unsupported historical audit-only
+observations; assess candidate acceptance separately using the current shared
+policy. Promote the reviewed module candidate and consumer changes only with
+applicable explicit authorization, in dependency order; publish a versioned
+module artifact first if consumers require it. Update shared verification
+guidance to prefer the unified command once the approved distribution and
+consumer path are established. Only after all known consumers have demonstrably
+migrated, remove the root legacy launchers, duplicate adapters/workers, obsolete
+legacy-specific tests, docs and packaging references; retain meaningful
+behavioral regression tests under the unified hierarchy. Preserve prior
+immutable revision rollback access and communicate the breaking change. Verify
+the resulting package, CI and absence of live legacy references. This is the
+final P1 checkpoint; do not start P2 or broader provisioning work.
+
 ### P2 — framework expansion and additional verification
 
 - [ ] Add pytest support.
