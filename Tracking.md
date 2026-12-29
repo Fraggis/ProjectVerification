@@ -4,10 +4,11 @@
 
 Status: P0 implementation and Windows verification complete at
 [`ee14eac`](https://github.com/Fraggis/ProjectVerification/commit/ee14eaca52875f9511faa1cfa8892e82811c883c).
-Final audit acceptance remains **Blocked**: independently observed applied clean
-context and complete candidate-bound audit evidence have not been established.
-Provisional P1 tooling and isolated migration candidates are implemented while
-AgentAudit addresses those evidence gaps separately. No live consumer migration
+The original audit remains **Blocked**: independently observed applied clean
+context and complete candidate-bound audit evidence were not established.
+Provisional P1 tooling and isolated migration candidates are implemented. The
+revised shared policy separates candidate acceptance from unsupported audit-only
+observations. The retrospective outcome has not yet been established. No live consumer migration
 or P2 work has started.
 
 ### Branch strategy and acceptance checkpoints
@@ -33,15 +34,26 @@ Use these acceptance checkpoints:
    failures; missing evidence is not a pass.
 
 P0 implementation and verification are complete and independently re-reviewed.
-Proceed with provisional P1 under the shared policy for missing audit-only
-acceptance evidence; resolve that evidence separately through
-[AgentAudit's P0 audit-evidence recovery](https://github.com/Fraggis/AgentAudit/blob/feature/p0-auditor-integration/Docs/Tracking.md#p0-audit-evidence-recovery).
-Keep the P0 checkpoint and evidence identifiable. Reuse unchanged passing checks;
-rerun only affected checks as needed. This is not P0 acceptance, a waiver of P1's
-own verification/review/audit requirements, or promotion authorization.
-P0 and P1 acceptance, stable consumer pin changes, live configuration changes,
-release and merge remain gated by the required audit evidence and applicable
-approvals. Keep `main` untouched.
+Proceed with the existing isolated P1 and cloud runtime work; AgentAudit's
+[bounded P0 release](https://github.com/Fraggis/AgentAudit/blob/feature/p0-auditor-integration/Docs/Tracking.md#bounded-usable-p0-release)
+owns retrospective re-evaluation of the exact archived P0/P1 candidates under
+the revised canonical policy. Preserve the historic verdict and native verification
+and independent review evidence; do not rerun unchanged product checks merely
+to observe unavailable context isolation. Record only the separate derived
+acceptance result and any remaining material blocker when available.
+
+Adopt the [canonical AgentAudit rolling version resolution](https://github.com/Fraggis/DeveloperEnvironment.Configurations/blob/feature/user-scoped-configurations/Docs/MultiAgentEngineeringWorkflow.md#p0-agentaudit-rolling-version-resolution-and-consumer-adoption)
+for ordinary future engineering invocations after the verified AgentAudit main
+release. Check actual dependencies and any locally pinned or legacy acceptance
+checks; use shared discovery rather than creating a ProjectVerification-local
+resolver. The existing pinned link to the AgentAudit README documents a historical
+ProjectVerification consumer dependency, not an instruction to fetch the old
+AgentAudit. No independent product-code migration is established or required
+solely for the shared policy change. Retain the distinct P1 runtime and consumer
+migration gates and all existing explicit release pins. P0/P1 acceptance, live
+configuration changes, stable pins, release and merge require applicable material
+gates and approvals; audit-only unsupported telemetry alone is not a blocker.
+Keep `main` untouched.
 
 ### Target architecture
 
