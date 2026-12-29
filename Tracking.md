@@ -217,10 +217,11 @@ their legacy wrappers. No real deployment or provider operations ran.
 
 The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
 test selection and per-framework native evidence, without assuming the old
-aggregate JSON layout. Local Windows evidence cannot establish availability
-in the actual attended or unattended verification hosts. Their pins are
-unchanged; validation on those hosts, live configuration changes, entry-point
-retirement, stable release and audit acceptance remain gated.
+aggregate JSON layout. Local Windows evidence alone cannot establish availability in the actual
+attended or unattended verification hosts; separate cloud evidence is recorded
+below. Consumer pins are unchanged; live configuration changes, entry-point
+retirement and stable release remain subject to applicable acceptance and
+authorization.
 
 #### Cloud runtime availability and provisioning ownership
 
@@ -245,11 +246,25 @@ prerequisites cannot bootstrap a Linux host on which PowerShell is unavailable.
 Keep initial host runtime bootstrap separate from tools that require PowerShell
 and avoid making the full provisioning roadmap a P1 prerequisite.
 
-After an approved runtime is demonstrated in both cloud contexts, validate
-this candidate's pinned installation and the existing WorkflowOrchestrator and
-JobSearch result contracts. Keep the existing Python launcher/pins for any
-unproven host. Work in consumer or provisioning repositories requires separate
-scoped authorization; this is not approval to change a live deployment.
+The [ORCH-19 host integration](https://github.com/Fraggis/WorkflowOrchestrator/blob/feature/cloud-verification-runtime/IMPROVEMENTS.md#cloud-verification-runtime-feasibility-and-bootstrap-orch-19)
+now demonstrates this route in both actual ChatGPT verification contexts.
+The opted-in validator at `09952b6` used the exact ProjectVerification P1
+candidate `e741b3b`, materialized its manifest FileList by verified Git blob
+identity, and provisioned an isolated integrity-verified PowerShell 7.7.1
+on Linux x86-64 with Node 24.24.0 and Python 3.12.16. Both attended and
+fresh unattended candidate runs passed **173/173** (109 central Node, 42
+central Python, 22 JobSearch Node), with no failures, skips or not-run tests
+and all native, wrapper and process exits zero. The unattended result was
+read back from the completed, disabled one-off task. The current candidate
+`a85bc9d` differs from `e741b3b` only in `Tracking.md`; this runtime/module
+evidence remains applicable. The hosted Windows package evidence remains
+separate. No need to rerun unchanged passing checks solely for a documentation
+change or missing audit-only observations.
+
+This completes representative isolated cloud-host compatibility evidence,
+not live migration or formal acceptance. Keep the Python launcher and pins
+until separately authorized, verified migration. Work in consumer or
+provisioning repositories requires separate scoped authorization.
 
 - [x] Improve the public-facing README, establish Development guidance, add
   deterministic CI and repository ignore rules. Present the project as reusable
@@ -262,12 +277,13 @@ scoped authorization; this is not approval to change a live deployment.
   entry points and duplicate launchers only after equivalent behavior and
   consumer installation are demonstrated. Confirm stronger physical
   source-checkout isolation if required.
-- [ ] For WorkflowOrchestrator and JobSearch, establish that PowerShell is
-  available in the actual attended and unattended ChatGPT verification hosts;
-  verify pinned installation/invocation, compact JSON result consumption,
-  counts/outcomes and exit-code handling against the existing candidate-validator
-  contract before changing pins. If the required runtime is unavailable, retain
-  the frozen legacy pin until a supported migration is demonstrated. Migrate
+- [x] For WorkflowOrchestrator and JobSearch, establish PowerShell availability
+  via isolated provisioning in actual attended and unattended ChatGPT
+  verification hosts; verify pinned installation/invocation, compact JSON
+  result consumption, counts/outcomes and exit-code handling against the
+  representative existing candidate-validator contract (ORCH-19 above).
+- [ ] Migrate the live consumer pins only after separately authorized migration
+  and applicable acceptance. Retain the frozen legacy pins until then. Migrate
   AgentAudit's installed PowerShell module separately.
 - [x] Prepare versioned candidate archives and documented module installation.
   Evaluate PowerShell Gallery and provisioning; stable publication remains gated.
