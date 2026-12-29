@@ -8,7 +8,8 @@ The original audit remains **Blocked**: independently observed applied clean
 context and complete candidate-bound audit evidence were not established.
 Provisional P1 tooling and isolated migration candidates are implemented. The
 revised shared policy separates candidate acceptance from unsupported audit-only
-observations. The retrospective outcome has not yet been established. No live consumer migration
+observations. AgentAudit prospective MVP is released; retrospective evaluation
+remains deferred and the original audit verdict is unchanged. No live consumer migration
 or P2 work has started.
 
 ### Branch strategy and acceptance checkpoints
@@ -34,19 +35,21 @@ Use these acceptance checkpoints:
    failures; missing evidence is not a pass.
 
 P0 implementation and verification are complete and independently re-reviewed.
-Proceed with the existing isolated P1 and cloud runtime work; AgentAudit's
-[bounded P0 release](https://github.com/Fraggis/AgentAudit/blob/feature/p0-auditor-integration/Docs/Tracking.md#bounded-usable-p0-release)
-owns retrospective re-evaluation of the exact archived P0/P1 candidates under
-the revised canonical policy. Preserve the historic verdict and native verification
+Proceed with the existing isolated P1 and cloud runtime work. AgentAudit
+[PR #1](https://github.com/Fraggis/AgentAudit/pull/1) released the prospective
+MVP on `main` at [`ae473829`](https://github.com/Fraggis/AgentAudit/commit/ae473829b9574410c7046934944ff42782a84196); retrospective re-evaluation remains deferred. Preserve the historic verdict and native verification
 and independent review evidence; do not rerun unchanged product checks merely
 to observe unavailable context isolation. Record only the separate derived
 acceptance result and any remaining material blocker when available.
 
 Adopt the [canonical AgentAudit rolling version resolution](https://github.com/Fraggis/DeveloperEnvironment.Configurations/blob/feature/user-scoped-configurations/Docs/MultiAgentEngineeringWorkflow.md#p0-agentaudit-rolling-version-resolution-and-consumer-adoption)
-for ordinary future engineering invocations after the verified AgentAudit main
-release. Check actual dependencies and any locally pinned or legacy acceptance
-checks; use shared discovery rather than creating a ProjectVerification-local
-resolver. The existing pinned link to the AgentAudit README documents a historical
+for ordinary future engineering invocations now that the AgentAudit main
+release is verified. Start with the exact released revision as an isolated
+fixture; use shared rolling main discovery and bind the actual revision for
+final integration, not a local permanent pin. Check actual dependencies and
+any legacy acceptance checks. Proceed in parallel with selector reconciliation
+in an isolated worktree; final dependent discovery/activation must use verified
+shared configuration. No new ProjectVerification-local resolver. The existing pinned link to the AgentAudit README documents a historical
 ProjectVerification consumer dependency, not an instruction to fetch the old
 AgentAudit. No independent product-code migration is established or required
 solely for the shared policy change. Retain the distinct P1 runtime and consumer
