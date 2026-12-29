@@ -210,6 +210,35 @@ in the actual attended or unattended verification hosts. Their pins are
 unchanged; validation on those hosts, live configuration changes, entry-point
 retirement, stable release and audit acceptance remain gated.
 
+#### Cloud runtime availability and provisioning ownership
+
+An attended ChatGPT execution shell was probed on 2026-12-29: Linux x86-64,
+Node 24.24.0 and Python 3.12.16 were available; `pwsh` did not resolve on
+`PATH`. This is direct evidence for that shell, not proof that PowerShell is
+absent from every attended host or from WorkflowOrchestrator's unattended
+runtime. Probe the actual candidate-validation execution contexts, including
+executable resolution, supported version, minimal launch and artifact access.
+
+ProjectVerification owns its runtime requirements, deterministic availability
+checks and unified verification behavior; it must not become a runtime
+installer. Runtime provisioning belongs to the execution host/integration
+layer: WorkflowOrchestrator owns the immediate cloud candidate-validator
+bootstrap and unattended feasibility check, using a supported host-provided
+runtime or an explicitly authorized isolated, version-pinned and
+integrity-verified PowerShell distribution. No implicit downloads, system
+installation, live schedule changes or duplicate project-specific installers.
+The [DeveloperEnvironment external development-tool provisioning roadmap](https://github.com/Fraggis/DeveloperEnvironment/blob/feature/user-scoped-configurations/Docs/Tracking.md#provision-external-development-tools)
+remains the long-term shared orchestration owner. Its current Windows/PowerShell
+prerequisites cannot bootstrap a Linux host on which PowerShell is unavailable.
+Keep initial host runtime bootstrap separate from tools that require PowerShell
+and avoid making the full provisioning roadmap a P1 prerequisite.
+
+After an approved runtime is demonstrated in both cloud contexts, validate
+this candidate's pinned installation and the existing WorkflowOrchestrator and
+JobSearch result contracts. Keep the existing Python launcher/pins for any
+unproven host. Work in consumer or provisioning repositories requires separate
+scoped authorization; this is not approval to change a live deployment.
+
 - [x] Improve the public-facing README, establish Development guidance, add
   deterministic CI and repository ignore rules. Present the project as reusable
   native verification for human and AI-assisted development, not as a collection
