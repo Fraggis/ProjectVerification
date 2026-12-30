@@ -2,8 +2,15 @@
 
 ## Roadmap — unified verification architecture (2026-12-27)
 
-Status: Planned. The target architecture and repository hierarchy are agreed;
-the implementation and migration have not started.
+Status: P0 implementation and Windows verification complete at
+[`ee14eac`](https://github.com/Fraggis/ProjectVerification/commit/ee14eaca52875f9511faa1cfa8892e82811c883c).
+The original audit remains **Blocked**: independently observed applied clean
+context and complete candidate-bound audit evidence were not established.
+Provisional P1 tooling and isolated migration candidates are implemented. The
+revised shared policy separates candidate acceptance from unsupported audit-only
+observations. AgentAudit prospective MVP is released; retrospective evaluation
+remains deferred and the original audit verdict is unchanged. No live consumer migration
+or P2 work has started.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -20,17 +27,36 @@ Use these acceptance checkpoints:
 1. **Architecture:** define and review the public interface, versioned result
    contract and agreed hierarchy before implementing the shared orchestration.
 2. **Implementation:** all three existing adapters work through the unified
-   entry point; verify behavioral equivalence and legacy compatibility using
-   the existing acceptance scenarios and focused regression tests.
+   entry point; verify behavioral equivalence and legacy compatibility within
+   the baselines below using existing acceptance scenarios and focused regression tests.
 3. **Integration readiness:** verify isolated module installation and
    representative consumer invocation/compatibility without changing live
    consumer configurations. Record environmental limitations separately from
    failures; missing evidence is not a pass.
 
-Complete and review P0 before starting P1. Actual consumer migration and
-publication are subsequent milestones, not prerequisites for beginning P0.
-Do not merge into `main` until the checkpoints are satisfied and the merge
-is explicitly approved.
+P0 implementation and verification are complete and independently re-reviewed.
+Proceed with the existing isolated P1 and cloud runtime work. AgentAudit
+[PR #1](https://github.com/Fraggis/AgentAudit/pull/1) released the prospective
+MVP on `main` at [`ae473829`](https://github.com/Fraggis/AgentAudit/commit/ae473829b9574410c7046934944ff42782a84196); retrospective re-evaluation remains deferred. Preserve the historic verdict and native verification
+and independent review evidence; do not rerun unchanged product checks merely
+to observe unavailable context isolation. Record only the separate derived
+acceptance result and any remaining material blocker when available.
+
+Adopt the [canonical AgentAudit rolling version resolution](https://github.com/Fraggis/DeveloperEnvironment.Configurations/blob/feature/user-scoped-configurations/Docs/MultiAgentEngineeringWorkflow.md#p0-agentaudit-rolling-version-resolution-and-consumer-adoption)
+for ordinary future engineering invocations now that the AgentAudit main
+release is verified. Start with the exact released revision as an isolated
+fixture; use shared rolling main discovery and bind the actual revision for
+final integration, not a local permanent pin. Check actual dependencies and
+any legacy acceptance checks. Proceed in parallel with selector reconciliation
+in an isolated worktree; final dependent discovery/activation must use verified
+shared configuration. No new ProjectVerification-local resolver. The existing pinned link to the AgentAudit README documents a historical
+ProjectVerification consumer dependency, not an instruction to fetch the old
+AgentAudit. No independent product-code migration is established or required
+solely for the shared policy change. Retain the distinct P1 runtime and consumer
+migration gates and all existing explicit release pins. P0/P1 acceptance, live
+configuration changes, stable pins, release and merge require applicable material
+gates and approvals; audit-only unsupported telemetry alone is not a blocker.
+Keep `main` untouched.
 
 ### Target architecture
 
@@ -83,11 +109,71 @@ documents. Add new framework directories as their implementations arrive.
 
 ### P0 — foundation and migration
 
-- [ ] Design the public command and versioned result contract. Define outcome,
+Architecture review accepted the [versioned interface and result contract](Docs/ResultContract.md)
+before implementation. The review tightened selection evidence, literal
+paths, timeout handling, and native-result precedence. The new module and
+adapter fixtures live in the agreed source and test hierarchy; the legacy
+launchers and their installation files are unchanged.
+
+The provisional checkpoint stopped after three unsuccessful cycles; the last
+Windows run was 27/30, with all three process-tree timeout cases failing.
+In the authorized recovery, a bounded native diagnostic showed that attaching
+only the supervisor did not capture the actual Node or Python descendants.
+The Windows launcher now starts the native worker suspended, verifies its
+membership in the same verification job, and resumes it only after that
+check. The same three probes then confirmed membership and termination,
+including an exited Python worker whose child still held the output pipes.
+
+The seven-file wrapped Windows suite passed **32/32** (exit 0; PowerShell
+7.7.1, Pester 6.2.0, Python 3.15.2, Node 26.15.0), including the isolated
+module install, legacy Pester harness, live and exited-worker timeout cases,
+and the metadata and bounded-diagnostic regressions. A rejected native start
+also verifies that the supervisor's exit is not exposed as a native exit.
+The unified Node suite separately
+passed **5/5** on an isolated checksum-verified Node 24.24.0, including its
+timeout case. PowerShell parsing and whitespace checks passed.
+
+The unchanged legacy cross-language launcher passed 6/10 on Windows with
+Node 24.24.0. A separate literal-file reproduction confirmed that Node
+rejects the legacy drive-letter custom-reporter argument
+(`ERR_UNSUPPORTED_ESM_URL_SCHEME`); the unified adapter uses a file URL
+and passed. This is a frozen legacy Windows limitation, not a unified
+regression. No Linux runtime was available to repeat the historical
+Node 24 baseline below. The legacy launcher and consumer pins remain unchanged.
+
+#### Runtime compatibility and consumer dependencies
+
+- Retain Node 24 as the supported minimum for the unified native Node adapter;
+  verify the new interface on Node 24 and Node 26. Provision an isolated,
+  verified runtime if needed, within the applicable tooling authorization.
+- Freeze both legacy launchers at their existing supported baselines. Use
+  Node 24 for legacy Node regression/equivalence evidence; do not extend
+  `VerifyProject.py` to Node 26 or treat failures outside its supported baseline
+  as P0 defects. Preserve existing Pester and Python unittest behavior.
+- [WorkflowOrchestrator](https://github.com/Fraggis/WorkflowOrchestrator/blob/0643e1e4c532ca5c249e4da35bd42a3f01df0589/Scheduler/ValidateRecommendationCandidate.js)
+  directly fetches a SHA-pinned `VerifyProject.py` and its adapters, invokes
+  `python3`, and consumes the structured result, counts and native exit codes.
+  Its [verification evidence](https://github.com/Fraggis/WorkflowOrchestrator/blob/0643e1e4c532ca5c249e4da35bd42a3f01df0589/IMPROVEMENTS.md)
+  records Node 24.24.0 and Python 3.12.16; 126 JavaScript and 53 Python tests
+  passed for the recorded watchdog candidate.
+- [JobSearch](https://github.com/Fraggis/JobSearch/blob/bd796d8958a8e8ddbe9458a3911b5130ebeed6c9/Candidates/ALERT_INTAKE_VALIDATION.md)
+  uses the cross-language harness for Node and Python checks, including via
+  WorkflowOrchestrator's candidate-validation scripts.
+- [AgentAudit](https://github.com/Fraggis/AgentAudit/blob/7f366b5bcecbeb892db419a68d469ab7a2b67087/README.md)
+  uses the installed legacy `PowerShellVerification` 0.1.0 module at its
+  reviewed public pin. No Python-launcher dependency was established there.
+
+These are evidenced consumer dependencies, not an exhaustive inventory of
+untracked local or external usage. Keep current pins and deployments unchanged
+in P0. Legacy retirement requires verified consumer migration in P1.
+
+#### Implementation checklist
+
+- [x] Design the public command and versioned result contract. Define outcome,
   exit-code, count, diagnostic, logging and compatibility semantics, including
   framework-specific extensions and unavailable counts. Preserve explicit
   framework-specific test selection and required build prerequisites.
-- [ ] Evaluate optional framework resolution as part of the command design:
+- [x] Evaluate optional framework resolution as part of the command design:
   explicit `-Framework` wins, then explicit project configuration (if supported),
   then unambiguous deterministic evidence from the selected tests and project
   metadata. Do not guess from ambiguous filename extensions, installed tools
@@ -97,16 +183,17 @@ documents. Add new framework directories as their implementations arrive.
   unambiguous detection, ambiguity, conflict and missing evidence with focused
   tests. Configuration format and exact selection parameters remain design
   decisions.
-- [ ] Establish the agreed module and repository hierarchy, preserving existing
+- [x] Establish the agreed module and repository hierarchy, preserving existing
   consumer installation and invocation contracts during the transition.
-- [ ] Consolidate shared deterministic orchestration: project/selection
+- [x] Consolidate and verify shared deterministic orchestration: project/selection
   validation, runtime availability, process lifecycle/isolation, timeouts,
   log management, structured-result validation, outcome/exit codes and JSON
   serialization. Keep native runner invocation, selection and interpretation
   in reusable framework adapters.
-- [ ] Migrate Pester, Python unittest and native Node tests incrementally, reusing
+- [x] Migrate Pester, Python unittest and native Node tests incrementally, reusing
   existing implementation and acceptance tests. Keep `Invoke-PesterVerification`
-  and `VerifyProject.py` compatible until consumer migration is verified.
+  and `VerifyProject.py` compatible within their frozen baselines until consumer
+  migration is verified.
   Strengthen Pester count/selected-file reconciliation and retained stack-trace
   assertions; verify Windows behavior for cross-language execution including
   process-tree termination. Do not claim existing runtime evidence for the
@@ -114,7 +201,93 @@ documents. Add new framework directories as their implementations arrive.
 
 ### P1 — public project and consumer integration
 
-- [ ] Improve the public-facing README, establish Development guidance, add
+Status: Authorized to proceed provisionally on `feature/unified-verification`.
+Prepare the public documentation, CI, packaging and consumer migration candidates;
+verify integration in isolated environments. Work on other repositories requires
+separate scoped branch authorization. Do not change live consumer deployments or
+retire existing supported entry points until the migration and acceptance gates
+are met. Report any remaining runtime or audit limitation independently.
+
+The Windows CI matrix uses the reviewed bootstrap wrapper and pinned runtimes.
+The workflow gates the versioned ZIP and its checksum on both Node 24 and
+Node 26 jobs. Local native evidence: the full suite passed 36/36 on Node 26
+before the packaging link check was added; the affected package suite then
+passed 5/5 on each of Node 24 and Node 26 with wrapper and outer exit 0.
+The full local run's outer exit was not retained. The final package SHA-256
+matched the artifact used for both read-only consumer snapshot comparisons:
+DeveloperEnvironment 6/6 and an installed Pester consumer 19/19, matching
+their legacy wrappers. No real deployment or provider operations ran.
+
+The distribution checkpoint remains provisional. At `62bff47`, the successful
+[Windows push workflow](https://github.com/Fraggis/ProjectVerification/actions/runs/52620209036)
+produced a ZIP with SHA-256
+`856fee3574f698ec749a82b27eca63f8edab4072574802f23efc3c0d764165f4`.
+The 14 module files and the license matched the corresponding Git blobs after
+CRLF-to-LF normalization. Both isolated Windows consumer comparisons used the
+ZIP built from Git archive bytes, with
+SHA-256 `be2c94bf1d0a6aee43a7c5f927c084f1d7d31fe1ed1fecd29373fae9dfc33a86`.
+The package job now builds from the exact workflow commit's Git archive,
+with command-scoped `core.autocrlf=false`, retaining the existing builder,
+pinned runtime and Windows matrix. In a local Git fixture with all 16 exact
+source blobs (including builder and license), ordinary archive under
+`core.autocrlf=true` matched 0/16 blobs; the corrected archive matched 16/16.
+The module source pin remains `e741b3b8a20dedf30cf71868c902c25ef4312939`.
+Exact-candidate CI artifact download and checksum verification, and
+independent review closure, remain required before acceptance; do not change the consumer checksum to
+accommodate checkout conversion.
+
+The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
+test selection and per-framework native evidence, without assuming the old
+aggregate JSON layout. Local Windows evidence alone cannot establish availability in the actual
+attended or unattended verification hosts; separate cloud evidence is recorded
+below. Consumer pins are unchanged; live configuration changes, entry-point
+retirement and stable release remain subject to applicable acceptance and
+authorization.
+
+#### Cloud runtime availability and provisioning ownership
+
+An attended ChatGPT execution shell was probed on 2026-12-29: Linux x86-64,
+Node 24.24.0 and Python 3.12.16 were available; `pwsh` did not resolve on
+`PATH`. This is direct evidence for that shell, not proof that PowerShell is
+absent from every attended host or from WorkflowOrchestrator's unattended
+runtime. Probe the actual candidate-validation execution contexts, including
+executable resolution, supported version, minimal launch and artifact access.
+
+ProjectVerification owns its runtime requirements, deterministic availability
+checks and unified verification behavior; it must not become a runtime
+installer. Runtime provisioning belongs to the execution host/integration
+layer: WorkflowOrchestrator owns the immediate cloud candidate-validator
+bootstrap and unattended feasibility check, using a supported host-provided
+runtime or an explicitly authorized isolated, version-pinned and
+integrity-verified PowerShell distribution. No implicit downloads, system
+installation, live schedule changes or duplicate project-specific installers.
+The [DeveloperEnvironment external development-tool provisioning roadmap](https://github.com/Fraggis/DeveloperEnvironment/blob/feature/user-scoped-configurations/Docs/Tracking.md#provision-external-development-tools)
+remains the long-term shared orchestration owner. Its current Windows/PowerShell
+prerequisites cannot bootstrap a Linux host on which PowerShell is unavailable.
+Keep initial host runtime bootstrap separate from tools that require PowerShell
+and avoid making the full provisioning roadmap a P1 prerequisite.
+
+The [ORCH-19 host integration](https://github.com/Fraggis/WorkflowOrchestrator/blob/feature/cloud-verification-runtime/IMPROVEMENTS.md#cloud-verification-runtime-feasibility-and-bootstrap-orch-19)
+now demonstrates this route in both actual ChatGPT verification contexts.
+The opted-in validator at `09952b6` used the exact ProjectVerification P1
+candidate `e741b3b`, materialized its manifest FileList by verified Git blob
+identity, and provisioned an isolated integrity-verified PowerShell 7.7.1
+on Linux x86-64 with Node 24.24.0 and Python 3.12.16. Both attended and
+fresh unattended candidate runs passed **173/173** (109 central Node, 42
+central Python, 22 JobSearch Node), with no failures, skips or not-run tests
+and all native, wrapper and process exits zero. The unattended result was
+read back from the completed, disabled one-off task. The current candidate
+`a85bc9d` differs from `e741b3b` only in `Tracking.md`; this runtime/module
+evidence remains applicable. The hosted Windows package evidence remains
+separate. No need to rerun unchanged passing checks solely for a documentation
+change or missing audit-only observations.
+
+This completes representative isolated cloud-host compatibility evidence,
+not live migration or formal acceptance. Keep the Python launcher and pins
+until separately authorized, verified migration. Work in consumer or
+provisioning repositories requires separate scoped authorization.
+
+- [x] Improve the public-facing README, establish Development guidance, add
   deterministic CI and repository ignore rules. Present the project as reusable
   native verification for human and AI-assisted development, not as a collection
   of internal tools.
@@ -125,9 +298,54 @@ documents. Add new framework directories as their implementations arrive.
   entry points and duplicate launchers only after equivalent behavior and
   consumer installation are demonstrated. Confirm stronger physical
   source-checkout isolation if required.
-- [ ] Establish versioned releases and straightforward module installation;
-  evaluate PowerShell Gallery distribution and automatic provisioning.
-- [ ] Define diagnostic retention management.
+- [x] For WorkflowOrchestrator and JobSearch, establish PowerShell availability
+  via isolated provisioning in actual attended and unattended ChatGPT
+  verification hosts; verify pinned installation/invocation, compact JSON
+  result consumption, counts/outcomes and exit-code handling against the
+  representative existing candidate-validator contract (ORCH-19 above).
+- [ ] Migrate the live consumer pins only after separately authorized migration
+  and applicable acceptance. Retain the frozen legacy pins until then. Migrate
+  AgentAudit's installed PowerShell module separately.
+- [x] Prepare versioned candidate archives and documented module installation.
+  Evaluate PowerShell Gallery and provisioning; stable publication remains gated.
+- [x] Define diagnostic retention management.
+
+#### P1 migration sequencing and completion gate
+
+The remaining P1 MVP is adoption of the single unified command and removal of
+duplicated legacy implementation after adoption is verified. The reviewed
+module candidate is `e741b3b8a20dedf30cf71868c902c25ef4312939`; subsequent changes through `62bff47`
+are tracker-only. The distribution correction changes only packaging workflow
+and guidance, not the module pin or runtime inputs. Use an exact immutable
+candidate (or a separately reviewed successor), not a moving feature head.
+Reuse the Windows isolated module and cloud compatibility evidence above;
+reverify only affected consumer surfaces.
+
+Prepare the independent consumer migration candidates in parallel: the public
+DeveloperEnvironment Pester integration, the separate installed Pester consumer,
+and the cloud Node/unittest validator and its domain consumer. The latter two
+cloud-side repositories share one runtime bootstrap/result contract and should
+be coordinated as one workstream; do not introduce a second provisioning path.
+Keep each repository on its separately designated feature branch. Preserve
+existing CI, static analysis, release/package checks, literal test selections,
+counts, native/normalized exit semantics and rollback pins. A candidate branch
+or documentation change is not live adoption.
+
+Record the actual migrated consumer revisions and working installation or
+invocation evidence before marking their individual gates complete. Prepare
+migration candidates now regardless of unsupported historical audit-only
+observations; assess candidate acceptance separately using the current shared
+policy. Promote the reviewed module candidate and consumer changes only with
+applicable explicit authorization, in dependency order; publish a versioned
+module artifact first if consumers require it. Update shared verification
+guidance to prefer the unified command once the approved distribution and
+consumer path are established. Only after all known consumers have demonstrably
+migrated, remove the root legacy launchers, duplicate adapters/workers, obsolete
+legacy-specific tests, docs and packaging references; retain meaningful
+behavioral regression tests under the unified hierarchy. Preserve prior
+immutable revision rollback access and communicate the breaking change. Verify
+the resulting package, CI and absence of live legacy references. This is the
+final P1 checkpoint; do not start P2 or broader provisioning work.
 
 ### P2 — framework expansion and additional verification
 
@@ -152,8 +370,6 @@ Use focused tests during incremental changes and broader regression verification
 at migration and release checkpoints. Do not silently fall back to raw runners
 or introduce project-local copies of reusable adapters. Consumer-specific
 selection/build policy stays in the consuming project.
-
-No implementation or new test execution is implied by this roadmap.
 
 ## Historical verification and adoption
 
