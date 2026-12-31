@@ -299,6 +299,13 @@ selection/execution mechanisms. The project owns the retained data, storage
 location and lifecycle, test definitions, grouping, prerequisites, criticality
 and selection policy. AgentAudit references the existing run evidence for
 execution and engineering cost attribution; it does not duplicate that history.
+Provide an explicit single-worker serial measurement mode through the same
+deterministic entry point; record actual worker count, mode and comparable
+workload/environment in run evidence. Keep serial cost/fixture optimization
+comparisons separate from normal concurrent results and dedicated worker
+scaling benchmarks. Do not mix per-case timing distributions across modes
+or infer reduced aggregate work from lower concurrent wall time. Optimize
+avoidable work first; evaluate parallel scaling separately afterward.
 
 Plan the smallest useful implementation: extend native structured per-test
 results and exact individual-test/group selection with reconciled selected,
