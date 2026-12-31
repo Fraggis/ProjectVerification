@@ -134,7 +134,8 @@ only for confirmed genuine defects; identical `defectId` values count as one
 distinct defect per case. Confirmed test-side interference uses
 `test-concurrency`, a subset of reliability failures; other test flakiness
 uses `test-reliability`, and runner/environment failures use
-`infrastructure`. Unlabeled failures stay unclassified. Conclusions about
+`infrastructure`. A case that never executed does not get product-defect
+credit for a failure in shared setup. Unlabeled failures stay unclassified. Conclusions about
 effectiveness or reliability must account for missing/unidentified evidence,
 and timing and execution counts remain independent of attribution.
 

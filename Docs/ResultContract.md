@@ -1,6 +1,6 @@
 # Unified verification contract (version 1)
 
-Import the `ProjectVerification` module and call its only exported command:
+Import the `ProjectVerification` module and call the verification command:
 
 ```powershell
 Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath './Tests/Example.Tests.ps1'
@@ -52,13 +52,17 @@ an unknown parameter) are outside the result contract.
 | `outcome`, `exitCode` | `passed`/0, `failed`/1, `execution-error`/2, or `blocked`/3. |
 | `nativeExitCode`, `timedOut` | Observed adapter-process exit code (including after termination; null when unavailable), and whether the execution deadline expired. |
 | `counts` | Null without trustworthy evidence; otherwise nonnegative integer `discovered`, `passed`, `failed`, `skipped`, `notRun`, with discovery equal to their sum excluding itself. |
-| `durationSeconds` | Elapsed wall time including setup, validation and reporting. |
+| `durationSeconds` | Elapsed wall time through result normalization, before optional history persistence. |
 | `logPath`, `stderrLogPath`, `resultPath` | Run-owned temporary files outside the project, or null before logging is established. May contain sensitive output; retain locally. |
 | `diagnostics`, `omittedDiagnostics` | Up to five bounded entries (`message`, optional `name`, `path`, `line`); number omitted where known. |
 | `details` | Adapter-specific evidence; Pester file discovery and versions, Node missing file count, Python runtime version. Consumers should ignore unknown keys. |
 
 A run passes only with completed, reconciled, nonempty native evidence,
-at least one pass, no failures or not-run tests, and a successful native exit.
+at least one pass, no failures or not-run tests in the selection, and a
+successful native exit. Pester `-TestId` keeps native file-level totals in
+`counts`; unselected siblings can be not-run. Read `details.selection` for
+the case ID, validated selection status, selected count, and selected
+outcome counts. Missing and ambiguous IDs block without executing a case.
 Skips do not count as passes. Native assertion failures report `failed` when
 the evidence and exit agree. No tests, an entirely skipped selection, missing
 prerequisites, invalid selection and unresolved framework are `blocked`.
@@ -79,6 +83,10 @@ Native exit codes never replace the normalized
 wrapper code. Full stdout/stderr and the worker result stay local; successful
 runs do not embed per-test output. Isolation protects the calling session,
 not the machine from untrusted test code.
+
+Pester results can report an observed serial worker in `details`. Optional
+project-owned history and `Measure-ProjectVerificationHistory` are described
+in [Development](../Development.md#diagnostic-retention).
 
 ## Migration boundaries
 

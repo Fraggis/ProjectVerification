@@ -5,7 +5,7 @@ BeforeAll {
     Set-Content -LiteralPath (Join-Path $root 'Selection.Tests.ps1') -Value @'
 Describe 'group [literal]' {
     It 'passes' -Tag 'pv-id:example.pass' { 1 | Should -Be 1 }
-    It 'skips' -Skip { throw 'must stay skipped' }
+    It 'skips' -Tag 'pv-id:example.skip' -Skip { throw 'must stay skipped' }
     It 'fails' -Tag 'pv-id:example.fail' { 1 | Should -Be 2 }
 }
 '@
@@ -46,6 +46,7 @@ Describe 'Pester execution history' {
     }
 
     It 'uses the same ID when the case moves and its display name changes' {
+        $renamedHistory = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'renamed-history')).FullName
         $renamed = Join-Path $root 'Renamed.Tests.ps1'
         @'
 BeforeDiscovery { Add-Content -LiteralPath (Join-Path $PSScriptRoot 'discoveries.txt') -Value 'discovered' }
@@ -55,7 +56,7 @@ Describe 'renamed block' {
 }
 '@ | Set-Content -LiteralPath $renamed
         $result = Invoke-ProjectVerification -ProjectRoot $root -TestPath Renamed.Tests.ps1 `
-            -TestId example.pass -Serial -HistoryDirectory $history -SourceRevision ('a' * 40) | ConvertFrom-Json
+            -TestId example.pass -Serial -HistoryDirectory $renamedHistory -SourceRevision ('a' * 40) | ConvertFrom-Json
         $result.outcome | Should -Be 'passed'
         $result.counts.discovered | Should -Be 2
         $result.details.selection.counts.discovered | Should -Be 1
@@ -90,7 +91,20 @@ throw 'incomplete discovery'
         Test-Path -LiteralPath (Join-Path $root 'ran.txt') | Should -BeFalse
     }
 
+    It 'keeps native failure and skip semantics for the exact selected case' {
+        $failed = Invoke-ProjectVerification -ProjectRoot $root -TestPath Selection.Tests.ps1 -TestId example.fail |
+            ConvertFrom-Json
+        $failed.outcome | Should -Be 'failed'
+        $failed.nativeExitCode | Should -Be 1
+        $failed.details.selection.counts.failed | Should -Be 1
+        $skipped = Invoke-ProjectVerification -ProjectRoot $root -TestPath Selection.Tests.ps1 -TestId example.skip |
+            ConvertFrom-Json
+        $skipped.outcome | Should -Be 'blocked'
+        $skipped.details.selection.counts.skipped | Should -Be 1
+    }
+
     It 'blocks missing or ambiguous IDs without executing any candidate case' {
+        $duplicateHistory = (New-Item -ItemType Directory -Path (Join-Path $TestDrive 'duplicate-history')).FullName
         @'
 Describe 'duplicate' {
     It 'first' -Tag 'pv-id:duplicate' { throw 'must not run first' }
@@ -107,6 +121,11 @@ Describe 'duplicate' {
             $result.details.selection.status | Should -Be $example.status
             Get-Content -LiteralPath $result.logPath -Raw | Should -Not -Match 'must not run (first|second)'
         }
+        $all = Invoke-ProjectVerification -ProjectRoot $root -TestPath Duplicate.Tests.ps1 -HistoryDirectory $duplicateHistory |
+            ConvertFrom-Json
+        $all.outcome | Should -Be 'failed'
+        $saved = Get-Content -LiteralPath $all.details.historyPath -Raw | ConvertFrom-Json
+        @($saved.telemetry.cases | Where-Object testId).Count | Should -Be 0
     }
 
     It 'counts confirmed concurrency only against reliability and deduplicates genuine defects' {
@@ -117,13 +136,14 @@ Describe 'duplicate' {
             @{ category = 'product-defect'; defectId = 'issue-27' }
             @{ category = 'test-concurrency' }
             @{ category = 'infrastructure' }
+            @{ category = 'product-defect'; defectId = 'issue-28'; notExecuted = $true }
             @{ category = $null }
         )) {
             $runId = [guid]::NewGuid().ToString('N')
             @{
                 schemaVersion = 1; runId = $runId; startedUtc = [DateTimeOffset]::UtcNow
                 telemetry = @{ discovered = 1; cases = @(@{
-                    testId = 'example.fail'; outcome = 'Failed'; selected = $true; executed = $true
+                    testId = 'example.fail'; outcome = 'Failed'; selected = $true; executed = !$sample.notExecuted
                     userSeconds = 0.75; frameworkSeconds = 0.25
                 }) }
             } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $analytics "$runId.json")
@@ -135,17 +155,18 @@ Describe 'duplicate' {
         @{ schemaVersion = 1; failures = $labels } | ConvertTo-Json -Depth 5 |
             Set-Content -LiteralPath $attributionPath
         $summary = Measure-ProjectVerificationHistory -HistoryDirectory $analytics -AttributionPath $attributionPath
-        $summary.attempts | Should -Be 5
+        $summary.attempts | Should -Be 6
+        $summary.unappliedAttributions | Should -Be 1
         $summary.tests.Count | Should -Be 1
         $case = $summary.tests[0]
         $case.executions | Should -Be 5
         $case.meanDurationSeconds | Should -Be 1
-        $case.failures | Should -Be 5
+        $case.failures | Should -Be 6
         $case.defectDetections | Should -Be 2
         $case.distinctDefects | Should -Be 1
         $case.reliabilityFailures | Should -Be 1
         $case.concurrencyFailures | Should -Be 1
         $case.infrastructureFailures | Should -Be 1
-        $case.unclassifiedFailures | Should -Be 1
+        $case.unclassifiedFailures | Should -Be 2
     }
 }

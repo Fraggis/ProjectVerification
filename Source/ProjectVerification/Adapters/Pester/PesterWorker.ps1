@@ -157,10 +157,27 @@ try {
                     failureAttribution = if ($test.Result -eq 'Failed') { 'unclassified' }
                 }
             })
-            foreach ($group in ($cases | Where-Object testId | Group-Object testId)) {
-                if ($group.Count -gt 1) {
-                    foreach ($case in $group.Group) { $case.testId = $null }
+            $tagCounts = @{}
+            $blocks = [Collections.Generic.Stack[object]]::new()
+            foreach ($container in $result.Containers) { $blocks.Push($container) }
+            while ($blocks.Count) {
+                $block = $blocks.Pop()
+                foreach ($tagValue in $block.Tag) {
+                    if ($tagValue -imatch '^pv-id:([a-z0-9][a-z0-9._-]{0,79})\z') {
+                        $tagCounts[$Matches[1]] += 2
+                    }
                 }
+                foreach ($child in $block.Blocks) { $blocks.Push($child) }
+            }
+            foreach ($test in $result.Tests) {
+                foreach ($tagValue in $test.Tag) {
+                    if ($tagValue -imatch '^pv-id:([a-z0-9][a-z0-9._-]{0,79})\z') {
+                        $tagCounts[$Matches[1]]++
+                    }
+                }
+            }
+            foreach ($case in $cases) {
+                if ($case.testId -and $tagCounts[$case.testId] -ne 1) { $case.testId = $null }
             }
             @{
                 executionMode = 'serial'

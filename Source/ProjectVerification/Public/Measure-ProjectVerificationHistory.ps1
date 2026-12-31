@@ -87,6 +87,11 @@ function Measure-ProjectVerificationHistory {
             if ($case.outcome -cne 'Failed') { continue }
             $row.failures++
             $attribution = $attributions["$($run.runId)/$id"]
+            # A shared setup failure can be reported against a case that
+            # never executed. It is not a detection by that case.
+            if ($attribution.category -ceq 'product-defect' -and !$case.executed) {
+                $attribution = $null
+            }
             if ($attribution) { $observedAttributions++ }
             switch -CaseSensitive ($attribution.category) {
                 'product-defect' {

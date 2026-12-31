@@ -17,6 +17,7 @@ $tests = @(
     'Tests/Core/Installation.Tests.ps1'
     'Tests/Core/Package.Tests.ps1'
     'Tests/Adapters/Pester/Pester.Tests.ps1'
+    'Tests/Adapters/Pester/PesterTelemetry.Tests.ps1'
     'Tests/Adapters/NodeTest/NodeTest.Tests.ps1'
     'Tests/Adapters/PythonUnittest/PythonUnittest.Tests.ps1'
 )
