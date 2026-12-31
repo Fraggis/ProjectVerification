@@ -305,6 +305,19 @@ display name. The selector checks its actual native discovery before any
 selected body runs. Group selection remains separate. Confirmed test-side
 concurrency failures count against reliability, not defect effectiveness.
 
+Focused Windows verification of `9f444125` passed all eight telemetry and
+installation checks (35.896 s wrapper; native, wrapper and process exits zero).
+The prior 7/8 result exposed a no-match count discrepancy: Pester retains
+unselected cases in its aggregate but reports zero for their filtered-out
+container. The exact single-file path now reconciles both views; the rerun
+verified a blocked outcome with zero selected and two discovered.
+
+One matched serial overhead pair on that candidate ran the same 250-case
+fixture with collection off and on, in that order. Both passed 250/250 with
+one worker. End-to-end wall time was 4.023 s off and 3.903 s on, including
+startup and optional history persistence. This single ordered pair does not
+establish a speedup or a general overhead bound. No full suite was run.
+
 A shared verification tool must collect and normalize native evidence, but
 each consuming project owns and retains its own test execution history.
 ProjectVerification owns the common versioned result/history contract,
