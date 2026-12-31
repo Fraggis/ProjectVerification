@@ -11,6 +11,10 @@ Describe 'Unified Pester verification' {
             'Fail.Tests.ps1' = "Describe 'assertion' { It 'fails' { 1 | Should -Be 2 } }"
             'Discovery.Tests.ps1' = "BeforeDiscovery { throw 'fixture discovery error' }"
             'NoTests.Tests.ps1' = '# intentionally empty'
+            'AllSkipped.Tests.ps1' = "Describe 'skip only' { It 'skips' -Skip {} }"
+            'Setup.Tests.ps1' = "Describe 'setup' { BeforeAll { throw 'fixture setup error' }; It 'does not run' {} }"
+            'NoResult.Tests.ps1' = 'BeforeDiscovery { [Environment]::Exit(0) }'
+            'Malformed.Tests.ps1' = 'BeforeDiscovery { Set-Content -LiteralPath result.json -Value ''{''; [Environment]::Exit(0) }'
             'Terminate.Tests.ps1' = 'BeforeDiscovery { [Environment]::Exit(17) }'
             'Forged.Tests.ps1' = @'
 BeforeDiscovery {
@@ -64,6 +68,21 @@ BeforeDiscovery {
         $result.details.files[1].discovered | Should -Be 0
     }
 
+    It 'blocks a suite with only skipped tests' {
+        $result = Invoke-ProjectVerification -ProjectRoot $root -TestPath AllSkipped.Tests.ps1 | ConvertFrom-Json
+        $result.outcome | Should -Be 'blocked'
+        $result.exitCode | Should -Be 3
+        $result.counts.passed | Should -Be 0
+        $result.counts.skipped | Should -Be 1
+    }
+
+    It 'preserves setup errors instead of counting the suite as passing' {
+        $result = Invoke-ProjectVerification -ProjectRoot $root -TestPath Setup.Tests.ps1 | ConvertFrom-Json
+        $result.outcome | Should -Be 'execution-error'
+        $result.exitCode | Should -Be 2
+        ($result.diagnostics.message -join ' ') | Should -Match 'fixture setup error'
+    }
+
     It 'keeps native failure counts even when an assertion message is very long' {
         Set-Content -LiteralPath (Join-Path $root 'Long.Tests.ps1') -Value @'
 Describe 'long diagnostic' {
@@ -82,6 +101,8 @@ Describe 'long diagnostic' {
     It 'distinguishes discovery errors and unstructured worker exits' -ForEach @(
         @{ file = 'Discovery.Tests.ps1'; native = 2 }
         @{ file = 'Terminate.Tests.ps1'; native = 17 }
+        @{ file = 'NoResult.Tests.ps1'; native = 0 }
+        @{ file = 'Malformed.Tests.ps1'; native = 0 }
         @{ file = 'Forged.Tests.ps1'; native = 0 }
     ) {
         $result = Invoke-ProjectVerification -ProjectRoot $root -TestPath $file | ConvertFrom-Json

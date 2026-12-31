@@ -54,6 +54,11 @@ class Fixture(unittest.TestCase):
         $result = Invoke-ProjectVerification -ProjectRoot $root -Framework PythonUnittest -DiscoverPath . | ConvertFrom-Json
         $result.outcome | Should -Be $outcome
         $result.exitCode | Should -Be $code
+        if ($outcome -eq 'failed') {
+            $result.nativeExitCode | Should -Be 1
+            $result.counts.failed | Should -Be 1
+            ($result.diagnostics.message -join ' ') | Should -Match 'marker'
+        }
     }
 
     It 'terminates a still-running Python descendant on timeout' {

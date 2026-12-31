@@ -201,12 +201,24 @@ in P0. Legacy retirement requires verified consumer migration in P1.
 
 ### P1 — public project and consumer integration
 
-Status: Authorized to proceed provisionally on `feature/unified-verification`.
-Prepare the public documentation, CI, packaging and consumer migration candidates;
-verify integration in isolated environments. Work on other repositories requires
-separate scoped branch authorization. Do not change live consumer deployments or
-retire existing supported entry points until the migration and acceptance gates
-are met. Report any remaining runtime or audit limitation independently.
+Status: The independently accepted packaging candidate is merged as
+[`17a3497`](https://github.com/Fraggis/ProjectVerification/commit/17a3497cfb5042eb7e01a48382509b1519602ed4),
+with the same tree as `42d3f2c`. The separate pre-promotion retirement
+candidate on `feature/p1-legacy-retirement` replaces the CI bootstrap with
+the exact reviewed unified module and removes the obsolete root entry
+points from the candidate only. Existing installed modules and immutable
+consumer rollback pins remain unchanged. Candidate-bound CI, archive
+verification and final independent review are separate from prior
+packaging acceptance; no live retirement, promotion, or release is implied.
+
+The merged DeveloperEnvironment prerequisite is `3b6d8af`, whose tree is
+identical to its successful Windows CI candidate. The accepted cloud
+validator pair is integrated and the tracked normal paths use unified
+verification; explicit legacy rollback remains available. AgentAudit's
+tracked development path on `fae8441` uses the pinned unified module with
+retained 112/112 isolated evidence, and a verified side-by-side installation
+preserves the prior module. This does not claim coverage of untracked or
+external invocations.
 
 The Windows CI matrix uses the reviewed bootstrap wrapper and pinned runtimes.
 The workflow gates the versioned ZIP and its checksum on both Node 24 and
@@ -218,7 +230,7 @@ matched the artifact used for both read-only consumer snapshot comparisons:
 DeveloperEnvironment 6/6 and an installed Pester consumer 19/19, matching
 their legacy wrappers. No real deployment or provider operations ran.
 
-The distribution checkpoint remains provisional. At `62bff47`, the successful
+Before the archive correction, at `62bff47`, the successful
 [Windows push workflow](https://github.com/Fraggis/ProjectVerification/actions/runs/52620209036)
 produced a ZIP with SHA-256
 `856fee3574f698ec749a82b27eca63f8edab4072574802f23efc3c0d764165f4`.
@@ -232,9 +244,11 @@ pinned runtime and Windows matrix. In a local Git fixture with all 16 exact
 source blobs (including builder and license), ordinary archive under
 `core.autocrlf=true` matched 0/16 blobs; the corrected archive matched 16/16.
 The module source pin remains `e741b3b8a20dedf30cf71868c902c25ef4312939`.
-Exact-candidate CI artifact download and checksum verification, and
-independent review closure, remain required before acceptance; do not change the consumer checksum to
-accommodate checkout conversion.
+The exact corrected checkpoint `42d3f2c` passed both Windows matrix legs
+(37/37 each) and packaging. The downloaded ZIP matched its checksum and all
+15 expected entries byte-for-byte, and independent review accepted this
+checkpoint before the identical-tree merge. Do not change the consumer
+checksum to accommodate checkout conversion.
 
 The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
 test selection and per-framework native evidence, without assuming the old
