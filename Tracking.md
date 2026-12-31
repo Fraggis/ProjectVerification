@@ -291,6 +291,13 @@ or stable release requires its own applicable acceptance and authorization.
 
 ### Prioritized follow-up — project-owned test telemetry and focused selection (approved design)
 
+The first Pester candidate records native per-case timing and outcomes, explicit
+serial mode, actual runner count, and opt-in per-attempt history outside Git.
+Exact individual and group selectors are deferred: a discovery-only preview
+followed by rediscovery cannot guarantee the cases validated are the cases run.
+Failure attribution remains unclassified until triage, and history does not
+assert stable case identity across revisions. No parallel scaling was added.
+
 A shared verification tool must collect and normalize native evidence, but
 each consuming project owns and retains its own test execution history.
 ProjectVerification owns the common versioned result/history contract,

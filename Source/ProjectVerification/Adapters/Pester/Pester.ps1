@@ -4,6 +4,7 @@ function New-PesterVerificationCommand($Selection, $RunDirectory, $Result) {
         testPaths = $Selection.Files
         resultPath = $Result.resultPath
         logPath = $Result.logPath
+        telemetryPath = $Selection.TelemetryPath
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath $request -Encoding utf8
     $binary = if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' }
     @{

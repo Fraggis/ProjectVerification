@@ -16,6 +16,11 @@ function Invoke-ProjectVerification {
     Literal unittest discovery directory, absolute or relative to ProjectRoot.
     .PARAMETER TimeoutSeconds
     Test process deadline in seconds (1 through 3600, default 120).
+    .PARAMETER Serial
+    Explicitly request a single Pester worker.
+    .PARAMETER HistoryDirectory
+    Existing absolute directory outside the checkout for opt-in Pester history.
+    Use the same project-owned directory across worktrees.
     .EXAMPLE
     Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath './Tests/Example.Tests.ps1'
     #>
@@ -26,11 +31,15 @@ function Invoke-ProjectVerification {
         [string]$Framework,
         [string[]]$TestPath = @(),
         [string]$DiscoverPath,
-        [int]$TimeoutSeconds = 120
+        [int]$TimeoutSeconds = 120,
+        [switch]$Serial,
+        [string]$HistoryDirectory
     )
 
     $ErrorActionPreference = 'Stop'
     $clock = [Diagnostics.Stopwatch]::StartNew()
+    $startedUtc = [DateTimeOffset]::UtcNow
+    $history = $null
     $result = [ordered]@{
         schemaVersion = 1
         framework = $null
@@ -59,6 +68,29 @@ function Invoke-ProjectVerification {
         $result.framework = $resolved.name
         $result.resolution = $resolved.method
 
+        if (($Serial -or $PSBoundParameters.ContainsKey('HistoryDirectory')) -and $result.framework -ne 'Pester') {
+            throw 'Serial mode and execution history are currently supported only for Pester.'
+        }
+        if ($PSBoundParameters.ContainsKey('HistoryDirectory')) {
+            if (![IO.Path]::IsPathFullyQualified($HistoryDirectory)) {
+                throw 'HistoryDirectory must be an absolute path outside the checkout.'
+            }
+            $directory = Get-Item -LiteralPath $HistoryDirectory
+            $relative = [IO.Path]::GetRelativePath($root.FullName, $directory.FullName)
+            if ($directory -isnot [IO.DirectoryInfo] -or
+                (![IO.Path]::IsPathRooted($relative) -and $relative -ne '..' -and
+                    !$relative.StartsWith('..' + [IO.Path]::DirectorySeparatorChar))) {
+                throw 'HistoryDirectory must be an existing directory outside the checkout.'
+            }
+            for ($parent = $directory; $parent; $parent = $parent.Parent) {
+                if (($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                    (Test-Path -LiteralPath (Join-Path $parent.FullName '.git'))) {
+                    throw 'HistoryDirectory cannot be inside a Git worktree or use a reparse point.'
+                }
+            }
+            $history = $directory.FullName
+        }
+
         if (($result.framework -eq 'PythonUnittest') -ne [bool]$selection.Directory) {
             throw 'PythonUnittest requires -DiscoverPath; Pester and NodeTest require -TestPath.'
         }
@@ -70,6 +102,9 @@ function Invoke-ProjectVerification {
         }
 
         $run = New-VerificationRunDirectory $root.FullName
+        if ($history -or $Serial) {
+            $selection.TelemetryPath = Join-Path $run 'pester-telemetry.json'
+        }
         $result.resultPath = Join-Path $run 'result.json'
         $result.logPath = Join-Path $run 'stdout.log'
         $result.stderrLogPath = Join-Path $run 'stderr.log'
@@ -118,6 +153,50 @@ function Invoke-ProjectVerification {
         'failed' { 1 }
         'execution-error' { 2 }
         'blocked' { 3 }
+    }
+    if ($selection.TelemetryPath) {
+        $telemetry = $null
+        try {
+            if ($selection.TelemetryPath -and [IO.File]::Exists($selection.TelemetryPath)) {
+                $telemetry = Read-VerificationJson $selection.TelemetryPath 32MB
+                if ($telemetry.cases -isnot [array] -or $telemetry.cases.Count -ne $telemetry.discovered) {
+                    throw 'Pester case telemetry does not reconcile with the discovery count.'
+                }
+            }
+        }
+        catch {
+            $telemetry = $null
+            $result.details.telemetryError = Limit-VerificationText $_.Exception.Message 240
+        }
+        try {
+            $result.details.requestedExecutionMode = 'serial'
+            if ($telemetry) {
+                $result.details.executionMode = $telemetry.executionMode
+                $result.details.workerCount = $telemetry.workerCount
+                $result.details.telemetryPath = $selection.TelemetryPath
+            }
+            if ($history) {
+                $id = [guid]::NewGuid().ToString('N')
+                $pending = Join-Path $history "$id.tmp"
+                $destination = Join-Path $history "$id.json"
+                $entry = @{
+                    schemaVersion = 1
+                    runId = $id
+                    startedUtc = $startedUtc
+                    projectRoot = $root.FullName
+                    selectedFiles = $selection.Files
+                    verification = $result
+                    telemetry = $telemetry
+                }
+                $entry | ConvertTo-Json -Depth 12 -Compress |
+                    Set-Content -LiteralPath $pending -Encoding utf8
+                [IO.File]::Move($pending, $destination)
+                $result.details.historyPath = $destination
+            }
+        }
+        catch {
+            $result.details.historyError = Limit-VerificationText $_.Exception.Message 240
+        }
     }
     $global:LASTEXITCODE = $result.exitCode
     $result | ConvertTo-Json -Depth 10 -Compress

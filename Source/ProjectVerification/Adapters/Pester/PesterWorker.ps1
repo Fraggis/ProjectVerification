@@ -71,9 +71,44 @@ try {
         [WildcardPattern]::Escape($_)
     })
     $configuration.Run.PassThru = $true
+    $configuration.Run.Parallel = $false
     $configuration.Output.Verbosity = 'Detailed'
     $configuration.Output.RenderMode = 'Plaintext'
     $result = Invoke-Pester -Configuration $configuration
+
+    if ($request.telemetryPath) {
+        try {
+            $cases = @(foreach ($test in $result.Tests) {
+                $executed = $test.Executed -and $test.Result -notin 'Skipped', 'NotRun'
+                [ordered]@{
+                    path = $test.ScriptBlock.File
+                    line = $test.StartLine
+                    name = $test.ExpandedPath
+                    nativeName = $test.Path -join '.'
+                    outcome = $test.Result
+                    selected = $test.ShouldRun
+                    nativeExecuted = $test.Executed
+                    executed = $executed
+                    userSeconds = if ($executed) { $test.UserDuration.TotalSeconds }
+                    frameworkSeconds = if ($executed) { $test.FrameworkDuration.TotalSeconds }
+                    failureAttribution = if ($test.Result -eq 'Failed') { 'unclassified' }
+                }
+            })
+            @{
+                executionMode = 'serial'
+                workerCount = 1
+                discovered = $result.TotalCount
+                selected = @($cases | Where-Object selected).Count
+                executed = @($cases | Where-Object executed).Count
+                cases = $cases
+            } | ConvertTo-Json -Depth 5 -Compress |
+                Set-Content -LiteralPath $request.telemetryPath -Encoding utf8
+        }
+        catch {
+            # Telemetry is optional; do not replace the original verification result.
+            Write-Information "Pester telemetry unavailable: $($_.Exception.Message)" -InformationAction Continue
+        }
+    }
 
     $summary.counts = [ordered]@{
         discovered = $result.TotalCount

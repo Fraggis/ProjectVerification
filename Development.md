@@ -75,6 +75,26 @@ or an adapter runtime.
 
 ## Diagnostic retention
 
+For focused Pester measurements, opt into a project-owned history directory
+outside all of the project's Git worktrees. Reuse that same existing absolute
+directory across branches. Each attempt writes a separate JSON file:
+
+```powershell
+Invoke-ProjectVerification -ProjectRoot $PWD.Path -TestPath './Tests/Example.Tests.ps1' `
+    -Serial -HistoryDirectory $projectHistory
+```
+
+Selection is by literal test file. Individual-case and group execution
+selection are not supported by this slice. Compare measurements with
+equivalent selection and mode.
+
+History keeps the original runner outcome, native case outcomes and timing,
+and does not retry or classify assertion failures automatically. A failed
+case is unclassified until triage establishes a product defect (effectiveness),
+test-side interference or flakiness (reliability), or an infrastructure issue.
+Timing and execution counts are independent of that attribution. Keep the
+directory private; test names and paths can contain project data.
+
 The **caller** owns retained diagnostics. Keep the run directory referenced by
 `logPath`, `stderrLogPath` and `resultPath` while investigating or until an
 evidence handoff is complete. A retry creates its own directory; keep the runs
