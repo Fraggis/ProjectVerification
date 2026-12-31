@@ -418,7 +418,13 @@ evidence; compare representative equivalent serial and concurrent workloads
 resource use and attributable cost. Keep serial available and set concurrency
 by measured environment capability; no second scheduler, unapproved default
 or blanket adapter migration. Keep required acceptance and full-suite gates
-unchanged until explicitly reviewed and authorized. Apply telemetry-first comparable
+unchanged until explicitly reviewed and authorized. Default to bounded
+concurrency for eligible groups on validated runners, honoring declared
+serial/exclusive restrictions. Retain the original failed run and support
+focused serial diagnostic selection when evidence suggests interference;
+keep attempts distinct and never turn a failed acceptance into a pass by
+fallback. Fix isolation or justify an explicit narrow serial exception.
+Apply telemetry-first comparable
 before/after measurement; reuse existing evidence and avoid full-suite runs
 solely for diagnostics. This is a prioritized planned capability, not an
 implemented schema, benchmark, new runtime or P2 expansion authorization.
