@@ -424,6 +424,19 @@ serial/exclusive restrictions. Retain the original failed run and support
 focused serial diagnostic selection when evidence suggests interference;
 keep attempts distinct and never turn a failed acceptance into a pass by
 fallback. Fix isolation or justify an explicit narrow serial exception.
+
+Support incremental adoption rather than an all-or-nothing concurrency
+switch: reuse existing project selection/configuration to identify eligible
+and exclusive groups, retain exact serial execution for existing constraints,
+and expose run evidence sufficient to identify collisions and reconcile
+per-group outcomes. Keep classification and remediation backlog in each
+consumer's tracker; do not centralize another inventory in the verifier.
+Start with DeveloperEnvironment's representative safe Pester groups, then
+extend only on demonstrated need and evidence for each supported adapter.
+Maintain focused regression coverage for concurrent isolation, failures,
+missing results, and serial restrictions. Adoption and remediation are
+continuous, with measured checkpoints; no new orchestrator or mandatory
+framework-wide retrofit.
 Apply telemetry-first comparable
 before/after measurement; reuse existing evidence and avoid full-suite runs
 solely for diagnostics. This is a prioritized planned capability, not an
