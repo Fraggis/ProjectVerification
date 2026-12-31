@@ -2,36 +2,36 @@
 
 The installable module is under [Source/ProjectVerification](Source/ProjectVerification).
 New orchestration belongs there; framework-specific invocation and interpretation
-belong in its adapters. Keep the root legacy launchers and their dependencies
-unchanged until [consumer migration](Docs/ConsumerMigration.md) is verified.
+belong in its adapters. Keep historical rollback pins used by existing
+consumers available; see [consumer migration](Docs/ConsumerMigration.md).
 
 ## Verification
 
 Use PowerShell 7.7.1+, Pester 6.2.0, Node 24+ and Python 3.11+ for the full
 Windows suite. Resolve and verify the actual executables and Pester module in
 the context that runs the checks. No build is required before these fixture
-tests. Use the reviewed bootstrap wrapper at
-[`0538f45`](https://github.com/Fraggis/ProjectVerification/commit/0538f453668678529bba597e742a222514f0f57a)
-so that the candidate does not attest to its own correctness.
+tests. Bootstrap verification with the reviewed unified module at
+[`e741b3b`](https://github.com/Fraggis/ProjectVerification/commit/e741b3b8a20dedf30cf71868c902c25ef4312939),
+not the module under test.
 
-For a focused check, import that installed wrapper and pass only the affected
-Pester test files:
+For a focused check, stage that reviewed package outside the checkout, verify
+its SHA-256, then import the exact manifest and pass only the affected files:
 
 ```powershell
-Import-Module PowerShellVerification -RequiredVersion 0.1.0 -ErrorAction Stop
-Invoke-PesterVerification -ProjectRoot $PWD.Path -TestPath './Tests/Core/Package.Tests.ps1'
+Import-Module '<reviewed-module-directory>/ProjectVerification.psd1' -ErrorAction Stop
+Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath './Tests/Core/Package.Tests.ps1'
 $verificationExit = $LASTEXITCODE
 ```
 
 For the full check, call [Invoke-ProjectChecks.ps1](Build/Invoke-ProjectChecks.ps1)
-with the verified PowerShell executable. It checks the bundled bootstrap
-against the reviewed revision (a checkout containing that Git object is
-required), then runs the explicit fixture suite sequentially. It requires the
-entire suite to execute and pass; skipped or missing tests do not satisfy CI.
+with the verified PowerShell executable. It archives the pinned bootstrap
+into a private temporary directory, confirms each file matches the reviewed
+Git blob, and imports that exact manifest. The checkout must contain the
+pinned Git object. The explicit fixture suite must fully execute and pass;
+skipped, missing, or incomplete tests do not satisfy CI.
 The [Windows workflow](.github/workflows/verify.yml) runs this with pinned
 Node 24 and 26 and Python, and verifies the PowerShell and Pester archive
-hashes before extracting them into runner-owned storage. It never uses the
-Windows legacy Node failure as a release or compatibility signal.
+hashes before extracting them into runner-owned storage.
 
 ## Build and install a candidate
 

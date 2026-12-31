@@ -55,20 +55,14 @@ sandbox. See the [retention guidance](Development.md#diagnostic-retention).
 
 ## Compatibility and development
 
-Existing installations remain on their supported pins; see the
-[legacy Pester and cross-language launchers](Docs/LegacyLaunchers.md).
-The [consumer migration candidates](Docs/ConsumerMigration.md) are for
-isolated evaluation and do not change live deployments.
-
-### PowerShellVerification
-
-The [legacy PowerShell module](Docs/LegacyLaunchers.md#powershellverification)
-still exports `Invoke-PesterVerification`.
-
-### Cross-language launcher (Python and JavaScript)
-
-The [legacy Python launcher](Docs/LegacyLaunchers.md#cross-language-launcher-python-and-javascript)
-retains its existing aggregate result and runtime baseline.
+Use `Invoke-ProjectVerification` for new work. This tree no longer contains
+the root PowerShellVerification module or `VerifyProject.py`. Existing
+installations and consumers with a rollback requirement can keep their
+exact supported pins; the
+[historical launcher guide](https://github.com/Fraggis/ProjectVerification/blob/17a3497cfb5042eb7e01a48382509b1519602ed4/Docs/LegacyLaunchers.md)
+remains available at the last pre-retirement mainline revision. Follow the
+[consumer migration guide](Docs/ConsumerMigration.md) before changing any
+live pin or installed module.
 
 See [Development](Development.md) for tests, CI and package creation, and
 [Tracking](Tracking.md) for current acceptance status. Report reproducible

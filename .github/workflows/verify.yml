@@ -3,7 +3,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, feature/unified-verification]
+    branches: [main, feature/unified-verification, feature/p1-legacy-retirement]
 
 permissions:
   contents: read

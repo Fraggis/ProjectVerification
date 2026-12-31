@@ -36,6 +36,20 @@ test.skip('skip', () => {});
             ConvertFrom-Json
         $result.outcome | Should -Be $outcome
         $result.exitCode | Should -Be $code
+        if ($outcome -eq 'failed') {
+            $result.nativeExitCode | Should -Be 1
+            $result.counts.failed | Should -Be 1
+            ($result.diagnostics.message -join ' ') | Should -Match 'marker'
+        }
+    }
+
+    It 'blocks a missing literal file before starting Node' {
+        $result = Invoke-ProjectVerification -ProjectRoot $root -Framework NodeTest -TestPath missing.test.cjs |
+            ConvertFrom-Json
+        $result.outcome | Should -Be 'blocked'
+        $result.exitCode | Should -Be 3
+        $result.nativeExitCode | Should -BeNullOrEmpty
+        $result.diagnostics.message | Should -Match 'missing\.test\.cjs'
     }
 
     It 'terminates a still-running descendant on timeout' {
