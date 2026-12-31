@@ -17,7 +17,7 @@ Describe 'Installed unified module' {
                 Import-Module ProjectVerification -RequiredVersion 0.1.0 -ErrorAction Stop
                 $module = Get-Module ProjectVerification
                 if ($module.ModuleBase -ne $args[1] -or $module.ExportedFunctions.Count -ne 2 -or
-                    !$module.ExportedFunctions.ContainsKey('Measure-ProjectVerificationHistory')) { exit 19 }
+                    !$module.ExportedFunctions.ContainsKey("Measure-ProjectVerificationHistory")) { exit 19 }
                 Invoke-ProjectVerification -ProjectRoot $PWD.Path -TestPath ./Sample.Tests.ps1
                 exit $LASTEXITCODE
             ' $consumer $versionRoot
