@@ -361,6 +361,57 @@ immutable revision rollback access and communicate the breaking change. Verify
 the resulting package, CI and absence of live legacy references. This is the
 final P1 checkpoint; do not start P2 or broader provisioning work.
 
+### Prioritized follow-up — project-owned test telemetry and focused selection (approved design)
+
+A shared verification tool must collect and normalize native evidence, but
+each consuming project owns and retains its own test execution history.
+ProjectVerification owns the common versioned result/history contract,
+framework adapters, reusable collection and analysis, and deterministic
+selection/execution mechanisms. The project owns the retained data, storage
+location and lifecycle, test definitions, grouping, prerequisites, criticality
+and selection policy. AgentAudit references the existing run evidence for
+execution and engineering cost attribution; it does not duplicate that history.
+
+Plan the smallest useful implementation: extend native structured per-test
+results and exact individual-test/group selection with reconciled selected,
+executed and outcome counts, including explicit no-match/error handling.
+Collect immutable per-run records with stable project-scoped test identity
+(including parameterized instances), revision, framework/toolchain,
+environment, run identity, execution context/selection, elapsed time and native
+outcome. Preserve attempts and re-runs distinctly; failed assertions,
+skips/not-run, timeout/runner error and unknown must not be conflated.
+Classify reproducible regression, flaky test, fixture defect or infrastructure
+failure only from evidence; otherwise retain unknown. Count actual executions
+in the denominator and distinguish failure frequency from causal regression
+frequency. Do not equate no observed failures with no verification value.
+
+History must survive branch switches and worktrees of the same repository,
+without conflating distinct revisions or environments. Use project-owned
+persistent ignored local storage (reuse an existing suitable location;
+decide the exact path/retention in design), private raw native logs/result
+files, and tracked configuration only for intentional policies. Keep raw
+results, machine-specific paths, identifiers and sensitive details out of Git
+and public publication. CI emits the same versioned records as existing
+artifacts; an explicitly supported project-owned import path can deduplicate
+by run identity. Independent runs write separate complete records atomically;
+avoid a global shared mutable history, concurrent append corruption or silent
+replacement. Use existing tools; no new service/database, scheduler,
+central history in ProjectVerification or default telemetry upload.
+
+Initial consumers: DeveloperEnvironment performance investigation. Before
+changing selection defaults, demonstrate native data/identity, history
+persistence, isolation and count/outcome integrity on representative focused
+Pester cases. Validate other supported adapters proportionately as the
+contract is adopted. Then use history, measured cost, affected code,
+criticality and last-run coverage to recommend test selection within project
+policy; historical frequency alone must never remove or suppress required
+tests. Investigate isolated parallel file groups separately from grouping/
+filtering. Keep required acceptance and full-suite gates unchanged until
+explicitly reviewed and authorized. Apply telemetry-first comparable
+before/after measurement; reuse existing evidence and avoid full-suite runs
+solely for diagnostics. This is a prioritized planned capability, not an
+implemented schema, benchmark, new runtime or P2 expansion authorization.
+
 ### P2 — framework expansion and additional verification
 
 - [ ] Add pytest support.
