@@ -381,9 +381,19 @@ environment, run identity, execution context/selection, elapsed time and native
 outcome. Preserve attempts and re-runs distinctly; failed assertions,
 skips/not-run, timeout/runner error and unknown must not be conflated.
 Classify reproducible regression, flaky test, fixture defect or infrastructure
-failure only from evidence; otherwise retain unknown. Count actual executions
-in the denominator and distinguish failure frequency from causal regression
-frequency. Do not equate no observed failures with no verification value.
+failure only from evidence; otherwise retain unknown. Separate effectiveness
+(confirmed genuine product defect detection, including product concurrency
+defects), reliability (confirmed test-side concurrency interference, fixture
+defects and flaky tests) and execution cost (all attempts/diagnostics/retries).
+Test-side concurrency failures count against reliability, never as product
+defect detections; a serial pass alone does not establish cause. Preserve
+runner/infrastructure attribution separately and unknown classifications;
+report classification coverage and actual execution denominators, exclude
+skips/not-run, distinguish repeated known defect detections from distinct
+regressions where evidence permits. Do not silently interpret unknowns as
+zero or equate no observed product defects with no verification value.
+Demonstrate deterministic classification/aggregation controls for these cases
+in the focused adapter/history acceptance, not a new whole-suite gate.
 
 History must survive branch switches and worktrees of the same repository,
 without conflating distinct revisions or environments. Use project-owned
