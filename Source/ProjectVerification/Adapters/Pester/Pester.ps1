@@ -5,6 +5,7 @@ function New-PesterVerificationCommand($Selection, $RunDirectory, $Result) {
         resultPath = $Result.resultPath
         logPath = $Result.logPath
         telemetryPath = $Selection.TelemetryPath
+        testId = $Selection.TestId
     } | ConvertTo-Json -Compress | Set-Content -LiteralPath $request -Encoding utf8
     $binary = if ($IsWindows) { 'pwsh.exe' } else { 'pwsh' }
     @{
@@ -45,8 +46,31 @@ function Set-PesterVerificationResult($Result, $Raw, $Selection) {
         ($missing -and $outcome -notin 'execution-error', 'blocked')) {
         throw 'Pester totals do not reconcile with selected files.'
     }
-    if ($outcome -eq 'passed' -and ($missing -or $empty -or !$counts.passed -or $counts.failed -or
-        $counts.notRun -or $Raw.executionErrors.Count -or $Raw.failures.Count)) {
+    $selectedCounts = $counts
+    if ($Selection.TestId) {
+        if ($Raw.selectionStatus -notin 'matched', 'no-match', 'ambiguous', $null) {
+            throw 'Invalid Pester case selection status.'
+        }
+        if ($Raw.selectionStatus -eq 'matched') {
+            $selectedCounts = Get-VerificationCounts $Raw.selectedCounts
+            if ($selectedCounts.discovered -ne 1 -or $selectedCounts.passed -ne $counts.passed -or
+                $selectedCounts.failed -ne $counts.failed -or $selectedCounts.skipped -gt $counts.skipped -or
+                $selectedCounts.notRun -gt $counts.notRun) {
+                throw 'Pester exact case counts do not reconcile with native totals.'
+            }
+        }
+        elseif ($outcome -in 'passed', 'failed') {
+            throw 'Pester returned a test outcome without validated exact selection.'
+        }
+        $Result.details.selection = @{
+            testId = $Selection.TestId
+            status = $Raw.selectionStatus
+            selected = switch ($Raw.selectionStatus) { 'matched' { 1 } 'no-match' { 0 } }
+            counts = $Raw.selectedCounts
+        }
+    }
+    if ($outcome -eq 'passed' -and ($missing -or $empty -or !$selectedCounts.passed -or $selectedCounts.failed -or
+        $selectedCounts.notRun -or $Raw.executionErrors.Count -or $Raw.failures.Count)) {
         throw 'Inconsistent successful Pester result.'
     }
     if ($outcome -eq 'failed' -and (!$counts.failed -or !$Raw.failures.Count)) {
@@ -55,6 +79,10 @@ function Set-PesterVerificationResult($Result, $Raw, $Selection) {
     $Result.counts = if (!$missing) { $counts }
     $Result.details.files = $files
     $Result.details.pesterVersion = $Raw.versions.pester
+    if ($Raw.workerCount -eq 1) {
+        $Result.details.executionMode = 'serial'
+        $Result.details.workerCount = 1
+    }
     $Result.outcome = $outcome
     if ($outcome -ne 'passed') {
         Add-VerificationDiagnostics $Result ($Raw.executionErrors + $Raw.failures) $Raw.omittedDiagnostics

@@ -9,6 +9,7 @@
         'ProjectVerification.psd1'
         'ProjectVerification.psm1'
         'Public/Invoke-ProjectVerification.ps1'
+        'Public/Measure-ProjectVerificationHistory.ps1'
         'Private/Process.ps1'
         'Private/ProcessWorker.ps1'
         'Private/Result.ps1'
@@ -21,7 +22,7 @@
         'Adapters/PythonUnittest/PythonUnittest.ps1'
         'Adapters/PythonUnittest/PythonUnittest.py'
     )
-    FunctionsToExport = @('Invoke-ProjectVerification')
+    FunctionsToExport = @('Invoke-ProjectVerification', 'Measure-ProjectVerificationHistory')
     CmdletsToExport = @()
     VariablesToExport = @()
     AliasesToExport = @()

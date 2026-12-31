@@ -84,16 +84,59 @@ Invoke-ProjectVerification -ProjectRoot $PWD.Path -TestPath './Tests/Example.Tes
     -Serial -HistoryDirectory $projectHistory
 ```
 
-Selection is by literal test file. Individual-case and group execution
-selection are not supported by this slice. Compare measurements with
-equivalent selection and mode.
+Selection is by literal test file. For individual selection, give a case a
+project-unique, permanent ID and use the same ID when the case moves or its
+display name changes:
+
+```powershell
+It 'reads the current record' -Tag 'pv-id:records.read-current' { ... }
+Invoke-ProjectVerification -ProjectRoot $PWD.Path -TestPath './Tests/Records.Tests.ps1' `
+    -TestId records.read-current -Serial -HistoryDirectory $projectHistory -SourceRevision $revision
+```
+
+Use one lowercase ID per `It`, with letters, digits, dots, underscores or
+hyphens; keep IDs project-wide unique and never recycle one for a different
+check. Do not tag groups with reserved IDs. Parameterized cases must each
+declare a unique ID to be individually selectable. Exact selection requires
+one literal file and Pester 6.2.0. It validates the actual discovery tree
+before test execution, preserves skips, and blocks missing and ambiguous
+IDs. Normal discovery-time code still runs. This does not select groups or
+assert uniqueness outside the selected file. Duplicate case IDs visible
+within a history run and untagged cases have no usable aggregate identity.
+Supply `-SourceRevision` with a caller-verified full Git revision when the
+attempt should be attributable to that revision; the wrapper does not infer a
+clean checkout from it.
 
 History keeps the original runner outcome, native case outcomes and timing,
-and does not retry or classify assertion failures automatically. A failed
-case is unclassified until triage establishes a product defect (effectiveness),
-test-side interference or flakiness (reliability), or an infrastructure issue.
-Timing and execution counts are independent of that attribution. Keep the
-directory private; test names and paths can contain project data.
+and does not retry or classify assertion failures automatically. Keep the
+directory private; test names and paths can contain project data. Use
+`Measure-ProjectVerificationHistory -HistoryDirectory $projectHistory` for
+execution frequency and mean/total native case duration by ID. Pass
+`-SinceUtc` for a time window and `-AttributionPath` for project-owned triage:
+
+```json
+{
+  "schemaVersion": 1,
+  "failures": [
+    {
+      "runId": "0123456789abcdef0123456789abcdef",
+      "testId": "records.read-current",
+      "category": "product-defect",
+      "defectId": "issue-27",
+      "evidence": "Reproduced against the product with an isolated serial test."
+    }
+  ]
+}
+```
+
+Record one classification per failed attempt/case. Use `product-defect`
+only for confirmed genuine defects; identical `defectId` values count as one
+distinct defect per case. Confirmed test-side interference uses
+`test-concurrency`, a subset of reliability failures; other test flakiness
+uses `test-reliability`, and runner/environment failures use
+`infrastructure`. Unlabeled failures stay unclassified. Conclusions about
+effectiveness or reliability must account for missing/unidentified evidence,
+and timing and execution counts remain independent of attribution.
 
 The **caller** owns retained diagnostics. Keep the run directory referenced by
 `logPath`, `stderrLogPath` and `resultPath` while investigating or until an

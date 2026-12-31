@@ -49,7 +49,15 @@ function Get-VerificationDiagnostic {
     }
 }
 
+function Get-PesterTelemetryId($Test) {
+    $tags = @($Test.Tag -match '^pv-id:')
+    if ($tags.Count -eq 1 -and $tags[0] -cmatch '^pv-id:([a-z0-9][a-z0-9._-]{0,79})\z') {
+        $Matches[1]
+    }
+}
+
 $request = Get-Content -LiteralPath $WorkerRequest -Raw | ConvertFrom-Json
+$guard = @{ status = $null; message = $null }
 $summary.logPath = $request.logPath
 $summary.files = @(foreach ($path in $request.testPaths) {
     [ordered]@{ path = $path; discovered = $null }
@@ -74,7 +82,61 @@ try {
     $configuration.Run.Parallel = $false
     $configuration.Output.Verbosity = 'Detailed'
     $configuration.Output.RenderMode = 'Plaintext'
+    if ($request.testId) {
+        $pesterModule = Get-Module Pester
+        if ($pesterModule.Version -ne [version]'6.2.0') {
+            throw 'Exact test selection requires the reviewed Pester 6.2.0 discovery hook.'
+        }
+        $tag = "pv-id:$($request.testId)"
+        $selectedFile = $request.testPaths[0]
+        $configuration.Filter.Tag = @($tag)
+        # Pester 6.2.0's editor integration sees the real discovery tree after
+        # native filtering and before execution. Never validate a second discovery.
+        $discoveryEnd = {
+            param($Context)
+            $roots = @($Context.BlockContainers)
+            if ($roots.Count -ne 1 -or $roots[0].BlockContainer.Item.FullName -cne $selectedFile) {
+                throw 'Exact test selection did not inspect the actual Pester container.'
+            }
+            & $pesterModule { Remove-Variable additionalPlugins -Scope Script }
+            $blocks = [Collections.Generic.Stack[object]]::new()
+            $blocks.Push($roots[0])
+            $matches = 0
+            $valid = $true
+            while ($blocks.Count) {
+                $block = $blocks.Pop()
+                if ($block.ErrorRecord.Count) { throw $block.ErrorRecord[0] }
+                if ($block.Tag -contains $tag) { $valid = $false }
+                foreach ($test in $block.Tests) {
+                    $matchesId = $test.Tag -contains $tag
+                    if ($test.ShouldRun -ne $matchesId) { $valid = $false }
+                    if (!$matchesId) { continue }
+                    $ids = @($test.Tag -match '^pv-id:')
+                    if ($ids.Count -ne 1 -or $ids[0] -cne $tag) { $valid = $false }
+                    $matches++
+                }
+                foreach ($child in $block.Blocks) { $blocks.Push($child) }
+            }
+            if (!$valid -or $matches -gt 1) {
+                $guard.status = 'ambiguous'
+                $guard.message = 'Pester test ID must identify exactly one It case and must not tag a group.'
+                throw $guard.message
+            }
+            $guard.status = if ($matches -eq 1) { 'matched' } else { 'no-match' }
+        }.GetNewClosure()
+        & $pesterModule {
+            param($Hook)
+            $script:additionalPlugins = @(@{ Name = 'ProjectVerificationExactSelection'; DiscoveryEnd = $Hook })
+        } $discoveryEnd
+    }
     $result = Invoke-Pester -Configuration $configuration
+    if ($guard.message) { throw $guard.message }
+    if ($null -eq $result) { throw 'Pester did not return a native result.' }
+    $summary.workerCount = 1
+    if ($request.testId -and !$guard.status -and !$result.FailedContainersCount) {
+        throw 'The Pester discovery guard did not observe the selected file.'
+    }
+    if ($request.testId) { $summary.selectionStatus = $guard.status }
 
     if ($request.telemetryPath) {
         try {
@@ -85,6 +147,7 @@ try {
                     line = $test.StartLine
                     name = $test.ExpandedPath
                     nativeName = $test.Path -join '.'
+                    testId = Get-PesterTelemetryId $test
                     outcome = $test.Result
                     selected = $test.ShouldRun
                     nativeExecuted = $test.Executed
@@ -94,6 +157,11 @@ try {
                     failureAttribution = if ($test.Result -eq 'Failed') { 'unclassified' }
                 }
             })
+            foreach ($group in ($cases | Where-Object testId | Group-Object testId)) {
+                if ($group.Count -gt 1) {
+                    foreach ($case in $group.Group) { $case.testId = $null }
+                }
+            }
             @{
                 executionMode = 'serial'
                 workerCount = 1
@@ -116,6 +184,21 @@ try {
         failed = $result.FailedCount
         skipped = $result.SkippedCount
         notRun = $result.NotRunCount
+    }
+    $selectedCounts = $summary.counts
+    if ($guard.status -eq 'matched') {
+        $selected = @($result.Tests | Where-Object ShouldRun)
+        if ($selected.Count -ne 1 -or (Get-PesterTelemetryId $selected[0]) -cne $request.testId) {
+            throw 'Native Pester selection did not match the guarded case.'
+        }
+        $selectedCounts = [ordered]@{
+            discovered = 1
+            passed = [int]($selected[0].Result -eq 'Passed')
+            failed = [int]($selected[0].Result -eq 'Failed')
+            skipped = [int]($selected[0].Result -eq 'Skipped')
+            notRun = [int]($selected[0].Result -eq 'NotRun')
+        }
+        $summary.selectedCounts = $selectedCounts
     }
     $containersByPath = [Collections.Generic.Dictionary[string, object]]::new(
         [StringComparer]::Ordinal
@@ -155,18 +238,23 @@ try {
         $summary.outcome = 'execution-error'
         $summary.exitCode = 2
     }
+    elseif ($guard.status -eq 'no-match') {
+        $summary.outcome = 'blocked'
+        $summary.exitCode = 3
+        $summary.executionErrors = @(@{ message = 'No Pester case matched the exact test ID.' })
+    }
     elseif ($result.FailedCount -gt 0) {
         $summary.outcome = 'failed'
         $summary.exitCode = 1
     }
-    elseif ($emptyFiles.Count -or ($result.PassedCount -eq 0 -and $result.NotRunCount -eq 0)) {
+    elseif ($emptyFiles.Count -or ($selectedCounts.passed -eq 0 -and $selectedCounts.notRun -eq 0)) {
         $summary.outcome = 'blocked'
         $summary.exitCode = 3
         if (-not $emptyFiles.Count) {
             $summary.executionErrors = @(@{ message = 'No tests executed.' })
         }
     }
-    elseif ($result.Result -eq 'Passed' -and $result.NotRunCount -eq 0 -and $result.PassedCount -gt 0) {
+    elseif ($result.Result -eq 'Passed' -and $selectedCounts.notRun -eq 0 -and $selectedCounts.passed -gt 0) {
         $summary.outcome = 'passed'
         $summary.exitCode = 0
     }
@@ -175,6 +263,11 @@ try {
     }
 }
 catch {
+    if ($guard.message) {
+        $summary.selectionStatus = $guard.status
+        $summary.outcome = 'blocked'
+        $summary.exitCode = 3
+    }
     $summary.executionErrors = @(Get-VerificationDiagnostic -Record $_)
     Write-Output ($_ | Out-String)
 }

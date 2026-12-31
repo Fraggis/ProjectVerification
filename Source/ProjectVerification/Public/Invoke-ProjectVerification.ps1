@@ -18,6 +18,10 @@ function Invoke-ProjectVerification {
     Test process deadline in seconds (1 through 3600, default 120).
     .PARAMETER Serial
     Explicitly request a single Pester worker.
+    .PARAMETER TestId
+    Run one case identified by its pv-id tag in a single literal Pester test file.
+    .PARAMETER SourceRevision
+    Optional caller-verified source revision to record with a history attempt.
     .PARAMETER HistoryDirectory
     Existing absolute directory outside the checkout for opt-in Pester history.
     Use the same project-owned directory across worktrees.
@@ -33,7 +37,9 @@ function Invoke-ProjectVerification {
         [string]$DiscoverPath,
         [int]$TimeoutSeconds = 120,
         [switch]$Serial,
-        [string]$HistoryDirectory
+        [string]$HistoryDirectory,
+        [ValidatePattern('^[a-z0-9][a-z0-9._-]{0,79}\z', Options = 'None')] [string]$TestId,
+        [ValidatePattern('^[a-f0-9]{40}\z', Options = 'None')] [string]$SourceRevision
     )
 
     $ErrorActionPreference = 'Stop'
@@ -67,6 +73,13 @@ function Invoke-ProjectVerification {
         $resolved = Resolve-VerificationFramework $root.FullName $requested $selection.Files $selection.Directory
         $result.framework = $resolved.name
         $result.resolution = $resolved.method
+
+        if ($TestId) {
+            if ($resolved.name -ne 'Pester' -or $selection.Files.Count -ne 1) {
+                throw 'TestId requires exactly one literal Pester test file.'
+            }
+            $selection.TestId = $TestId
+        }
 
         if (($Serial -or $PSBoundParameters.ContainsKey('HistoryDirectory')) -and $result.framework -ne 'Pester') {
             throw 'Serial mode and execution history are currently supported only for Pester.'
@@ -183,8 +196,10 @@ function Invoke-ProjectVerification {
                     schemaVersion = 1
                     runId = $id
                     startedUtc = $startedUtc
+                    sourceRevision = if ($SourceRevision) { $SourceRevision }
                     projectRoot = $root.FullName
                     selectedFiles = $selection.Files
+                    selectedTestId = $selection.TestId
                     verification = $result
                     telemetry = $telemetry
                 }

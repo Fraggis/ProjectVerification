@@ -298,6 +298,13 @@ followed by rediscovery cannot guarantee the cases validated are the cases run.
 Failure attribution remains unclassified until triage, and history does not
 assert stable case identity across revisions. No parallel scaling was added.
 
+The follow-up adds opt-in stable case IDs, single-actual-discovery selection
+for Pester 6.2.0, and a history summary with project-owned failure attribution.
+IDs are permanent author-assigned tags, not derived from file position or
+display name. The selector checks its actual native discovery before any
+selected body runs. Group selection remains separate. Confirmed test-side
+concurrency failures count against reliability, not defect effectiveness.
+
 A shared verification tool must collect and normalize native evidence, but
 each consuming project owns and retains its own test execution history.
 ProjectVerification owns the common versioned result/history contract,

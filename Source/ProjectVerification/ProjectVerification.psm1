@@ -5,4 +5,5 @@
 . (Join-Path $PSScriptRoot 'Adapters/PythonUnittest/PythonUnittest.ps1')
 . (Join-Path $PSScriptRoot 'Adapters/NodeTest/NodeTest.ps1')
 . (Join-Path $PSScriptRoot 'Public/Invoke-ProjectVerification.ps1')
-Export-ModuleMember -Function Invoke-ProjectVerification
+. (Join-Path $PSScriptRoot 'Public/Measure-ProjectVerificationHistory.ps1')
+Export-ModuleMember -Function Invoke-ProjectVerification, Measure-ProjectVerificationHistory
