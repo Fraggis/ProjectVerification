@@ -405,9 +405,20 @@ Pester cases. Validate other supported adapters proportionately as the
 contract is adopted. Then use history, measured cost, affected code,
 criticality and last-run coverage to recommend test selection within project
 policy; historical frequency alone must never remove or suppress required
-tests. Investigate isolated parallel file groups separately from grouping/
-filtering. Keep required acceptance and full-suite gates unchanged until
-explicitly reviewed and authorized. Apply telemetry-first comparable
+tests. P1 concurrent execution: provide a bounded, configurable serial/parallel
+execution path through the existing public verification interface, reusing
+safe framework-native facilities or isolated workers where necessary. Begin
+with non-overlapping Pester file groups; consuming projects own resource
+isolation, grouping and declared exclusive/serial restrictions. Preserve
+exact selection and reconcile shard identities, counts, native outcomes,
+missing/duplicate results, errors and timeouts; do not mask missing cases or
+failures. Include worker count and execution context in project-owned run
+evidence; compare representative equivalent serial and concurrent workloads
+(2, 4, 8 workers only where capacity/budget permit), correctness, wall time,
+resource use and attributable cost. Keep serial available and set concurrency
+by measured environment capability; no second scheduler, unapproved default
+or blanket adapter migration. Keep required acceptance and full-suite gates
+unchanged until explicitly reviewed and authorized. Apply telemetry-first comparable
 before/after measurement; reuse existing evidence and avoid full-suite runs
 solely for diagnostics. This is a prioritized planned capability, not an
 implemented schema, benchmark, new runtime or P2 expansion authorization.
