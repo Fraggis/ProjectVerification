@@ -228,7 +228,11 @@ try {
     }
     foreach ($file in $summary.files) {
         if ($containersByPath.ContainsKey($file.path)) {
-            $file.discovered = $containersByPath[$file.path].TotalCount
+            # Pester reports zero TotalCount on a filtered-out container,
+            # while retaining its discovered cases in the aggregate run.
+            $file.discovered = if ($request.testId) { $result.Tests.Count } else {
+                $containersByPath[$file.path].TotalCount
+            }
             $null = $containersByPath.Remove($file.path)
         }
     }

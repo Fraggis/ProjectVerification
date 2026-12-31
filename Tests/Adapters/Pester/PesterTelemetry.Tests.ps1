@@ -119,6 +119,11 @@ Describe 'duplicate' {
                 -TestId $example.id | ConvertFrom-Json
             $result.outcome | Should -Be 'blocked'
             $result.details.selection.status | Should -Be $example.status
+            if ($example.status -eq 'no-match') {
+                $result.counts.discovered | Should -Be 2
+                $result.details.files[0].discovered | Should -Be 2
+                $result.details.selection.selected | Should -Be 0
+            }
             Get-Content -LiteralPath $result.logPath -Raw | Should -Not -Match 'must not run (first|second)'
         }
         $all = Invoke-ProjectVerification -ProjectRoot $root -TestPath Duplicate.Tests.ps1 -HistoryDirectory $duplicateHistory |
