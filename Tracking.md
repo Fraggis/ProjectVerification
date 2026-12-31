@@ -6,23 +6,20 @@ Status: P0 implementation and Windows verification complete at
 [`ee14eac`](https://github.com/Fraggis/ProjectVerification/commit/ee14eaca52875f9511faa1cfa8892e82811c883c).
 The original audit remains **Blocked**: independently observed applied clean
 context and complete candidate-bound audit evidence were not established.
-Provisional P1 tooling and isolated migration candidates are implemented. The
-revised shared policy separates candidate acceptance from unsupported audit-only
-observations. AgentAudit prospective MVP is released; retrospective evaluation
-remains deferred and the original audit verdict is unchanged. No live consumer migration
-or P2 work has started.
+P1 integration, managed configuration distribution, and scoped legacy
+retirement are complete; see the P1 closeout below. Candidate acceptance
+is separate from unsupported audit-only observations. AgentAudit's prospective
+MVP was released; retrospective evaluation remains deferred and the original
+audit verdict is unchanged. P2 has not started.
 
 ### Branch strategy and acceptance checkpoints
 
-Implement the roadmap on `feature/unified-verification`, branching from the
-current `main` containing this roadmap. Preserve any existing work on that
-branch; do not reset or recreate it if it already exists. Keep `main` stable
-and off-limits for implementation changes until explicit merge approval.
-Do not update consumers, their configuration mappings or published revision
-pins during P0. Keep existing installations usable on the supported revision.
+The P0 and P1 implementation was developed on `feature/unified-verification`
+and delivered through reviewed pull requests. During P0, consumer configurations
+and pins stayed on their supported revisions. The final reconciliation carries
+forward the remaining branch history without merging the obsolete implementation.
 
-Work incrementally through P0 in the order below and record evidence in Tracking.
-Use these acceptance checkpoints:
+The P0 acceptance checkpoints were:
 
 1. **Architecture:** define and review the public interface, versioned result
    contract and agreed hierarchy before implementing the shared orchestration.
@@ -35,7 +32,7 @@ Use these acceptance checkpoints:
    failures; missing evidence is not a pass.
 
 P0 implementation and verification are complete and independently re-reviewed.
-Proceed with the existing isolated P1 and cloud runtime work. AgentAudit
+AgentAudit
 [PR #1](https://github.com/Fraggis/AgentAudit/pull/1) released the prospective
 MVP on `main` at [`ae473829`](https://github.com/Fraggis/AgentAudit/commit/ae473829b9574410c7046934944ff42782a84196); retrospective re-evaluation remains deferred. Preserve the historic verdict and native verification
 and independent review evidence; do not rerun unchanged product checks merely
@@ -47,16 +44,14 @@ for ordinary future engineering invocations now that the AgentAudit main
 release is verified. Start with the exact released revision as an isolated
 fixture; use shared rolling main discovery and bind the actual revision for
 final integration, not a local permanent pin. Check actual dependencies and
-any legacy acceptance checks. Proceed in parallel with selector reconciliation
-in an isolated worktree; final dependent discovery/activation must use verified
-shared configuration. No new ProjectVerification-local resolver. The existing pinned link to the AgentAudit README documents a historical
+any legacy acceptance checks. Dependent discovery and activation use verified shared configuration. No new ProjectVerification-local resolver. The existing pinned link to the AgentAudit README documents a historical
 ProjectVerification consumer dependency, not an instruction to fetch the old
 AgentAudit. No independent product-code migration is established or required
 solely for the shared policy change. Retain the distinct P1 runtime and consumer
 migration gates and all existing explicit release pins. P0/P1 acceptance, live
 configuration changes, stable pins, release and merge require applicable material
 gates and approvals; audit-only unsupported telemetry alone is not a blocker.
-Keep `main` untouched.
+Promote changes to `main` only through an approved pull request.
 
 ### Target architecture
 
@@ -201,165 +196,98 @@ in P0. Legacy retirement requires verified consumer migration in P1.
 
 ### P1 — public project and consumer integration
 
-Status: The independently accepted packaging candidate is merged as
-[`17a3497`](https://github.com/Fraggis/ProjectVerification/commit/17a3497cfb5042eb7e01a48382509b1519602ed4),
-with the same tree as `42d3f2c`. The separate pre-promotion retirement
-candidate on `feature/p1-legacy-retirement` replaces the CI bootstrap with
-the exact reviewed unified module and removes the obsolete root entry
-points from the candidate only. Existing installed modules and immutable
-consumer rollback pins remain unchanged. Candidate-bound CI, archive
-verification and final independent review are separate from prior
-packaging acceptance; no live retirement, promotion, or release is implied.
+**Completed 31 December 2026, within the verified scope below.** The unified
+module is integrated, applicable managed Windows worktrees have the unified
+verification guidance, and the obsolete root launchers and one installed
+legacy module version were retired. This does not claim migration of
+untracked callers, a production scheduling or pin change, or a stable package
+release. P1 acceptance does not turn a blocked or incomplete independent
+process audit into a pass.
 
-The merged DeveloperEnvironment prerequisite is `3b6d8af`, whose tree is
-identical to its successful Windows CI candidate. The accepted cloud
-validator pair is integrated and the tracked normal paths use unified
-verification; explicit legacy rollback remains available. AgentAudit's
-tracked development path on `fae8441` uses the pinned unified module with
-retained 112/112 isolated evidence, and a verified side-by-side installation
-preserves the prior module. This does not claim coverage of untracked or
-external invocations.
+#### ProjectVerification packaging and retirement
 
-The Windows CI matrix uses the reviewed bootstrap wrapper and pinned runtimes.
-The workflow gates the versioned ZIP and its checksum on both Node 24 and
-Node 26 jobs. Local native evidence: the full suite passed 36/36 on Node 26
-before the packaging link check was added; the affected package suite then
-passed 5/5 on each of Node 24 and Node 26 with wrapper and outer exit 0.
-The full local run's outer exit was not retained. The final package SHA-256
-matched the artifact used for both read-only consumer snapshot comparisons:
+- [PR #1](https://github.com/Fraggis/ProjectVerification/pull/1) merged as
+  `17a3497`, with the exact independently reviewed `42d3f2c` tree.
+  [Windows CI](https://github.com/Fraggis/ProjectVerification/actions/runs/52639420042)
+  passed 37/37 per Node matrix leg. The ZIP contained exactly 15 byte-matching
+  Git files (14 runtime files and the license). Building from an exact,
+  conversion-disabled Git archive fixed Windows checkout line-ending drift.
+  The archive fixture changed from 0/16 to 16/16 exact source blobs,
+  including the builder and license. The accepted inner SHA-256 is
+  `be2c94bf1d0a6aee43a7c5f927c084f1d7d31fe1ed1fecd29373fae9dfc33a86`.
+- [PR #2](https://github.com/Fraggis/ProjectVerification/pull/2) merged as
+  `309f87f55ab13e71bcc3325cf3a8c606f5b4870c`, with the exact independently reviewed
+  `38beed417e85c7e8410adf7749e774a22205c814` tree. It removed the root
+  legacy launchers and obsolete harnesses, retained unified regression
+  coverage, and pinned CI's independent bootstrap to
+  [`e741b3b`](https://github.com/Fraggis/ProjectVerification/commit/e741b3b8a20dedf30cf71868c902c25ef4312939).
+  The [affected Windows matrix](https://github.com/Fraggis/ProjectVerification/actions/runs/52966254377)
+  passed 41/41 on both Node 24 and 26, with zero native and wrapper exits,
+  no failures, skips, not-run tests, or timeouts. Its ZIP again matched
+  all 15 Git entries and the accepted SHA-256. No legacy files were in it.
+
+Earlier isolated Windows comparisons used the same checksum-verified module:
 DeveloperEnvironment 6/6 and an installed Pester consumer 19/19, matching
-their legacy wrappers. No real deployment or provider operations ran.
+their legacy wrappers. These are comparison results, not deployments. An
+earlier 36/36 local Node 26 suite did not retain the outer exit; subsequent
+affected package suites passed 5/5 on each Node version with both exits
+retained. The exact hosted results above are the acceptance evidence.
 
-Before the archive correction, at `62bff47`, the successful
-[Windows push workflow](https://github.com/Fraggis/ProjectVerification/actions/runs/52620209036)
-produced a ZIP with SHA-256
-`856fee3574f698ec749a82b27eca63f8edab4072574802f23efc3c0d764165f4`.
-The 14 module files and the license matched the corresponding Git blobs after
-CRLF-to-LF normalization. Both isolated Windows consumer comparisons used the
-ZIP built from Git archive bytes, with
-SHA-256 `be2c94bf1d0a6aee43a7c5f927c084f1d7d31fe1ed1fecd29373fae9dfc33a86`.
-The package job now builds from the exact workflow commit's Git archive,
-with command-scoped `core.autocrlf=false`, retaining the existing builder,
-pinned runtime and Windows matrix. In a local Git fixture with all 16 exact
-source blobs (including builder and license), ordinary archive under
-`core.autocrlf=true` matched 0/16 blobs; the corrected archive matched 16/16.
-The module source pin remains `e741b3b8a20dedf30cf71868c902c25ef4312939`.
-The exact corrected checkpoint `42d3f2c` passed both Windows matrix legs
-(37/37 each) and packaging. The downloaded ZIP matched its checksum and all
-15 expected entries byte-for-byte, and independent review accepted this
-checkpoint before the identical-tree merge. Do not change the consumer
-checksum to accommodate checkout conversion.
+#### Consumer integration history
 
-The [migration recipes](Docs/ConsumerMigration.md) preserve literal or curated
-test selection and per-framework native evidence, without assuming the old
-aggregate JSON layout. Local Windows evidence alone cannot establish availability in the actual
-attended or unattended verification hosts; separate cloud evidence is recorded
-below. Consumer pins are unchanged; live configuration changes, entry-point
-retirement and stable release remain subject to applicable acceptance and
-authorization.
+- A short Linux host probe found Node and Python but no PowerShell. A later
+  non-interactive Codex Cloud probe demonstrated transport and JSONL delivery,
+  not candidate verification. The isolated pinned host bootstrap then passed
+  173/173 checks in both the attended and unattended contexts. Runtime
+  provisioning remains the execution host's responsibility, not the module's.
+- The reconciled cloud validator pair subsequently passed 241/241 unique
+  attended checks and 53/53 additional tool checks, with acceptable focused
+  independent review. An unattended attempt stopped before native admission;
+  the separately approved fresh run passed 241/241 unique native checks,
+  all exits zero, with no failures, skips, or not-run tests. The exact
+  candidate was accepted with documented timeout-evidence and cross-host
+  audit coverage warnings. The domain documentation pull request merged first,
+  followed by the central validator integration; both merged trees matched
+  the accepted candidates. The ordinary tracked validators
+  now use the unified path; immutable, explicit rollback remains supported.
+- The approved sequencing exception allowed DeveloperEnvironment's migration
+  to reach main after cloud acceptance but before legacy retirement, so
+  adoption could be verified.
+  An earlier Windows candidate run stopped before an aggregate result after
+  journal-test StrictMode count errors; downstream package checks were not
+  reached and an export expectation remained open. That historical attempt
+  is not passing evidence. The later exact prerequisite merged at
+  [`3b6d8af`](https://github.com/Fraggis/DeveloperEnvironment/commit/3b6d8afe1cb1ee31921b9c3b35198c1fc1033eff)
+  with the identical tree tested by
+  [successful Windows CI](https://github.com/Fraggis/DeveloperEnvironment/actions/runs/52872413014):
+  751 passed. This superseded the old prerequisite blocker.
+- The audit tool's tracked development procedure adopted the pinned unified
+  module. Its four isolated suites passed 112/112 and the staged package was
+  independently reviewed. There was no normal verifier call in its tracked
+  runtime to migrate. The separate installed-module check confirmed the
+  reviewed module's actual discoverability and invocation entry point.
 
-#### Cloud runtime availability and provisioning ownership
+#### Managed rollout and rollback
 
-An attended ChatGPT execution shell was probed on 2026-12-29: Linux x86-64,
-Node 24.24.0 and Python 3.12.16 were available; `pwsh` did not resolve on
-`PATH`. This is direct evidence for that shell, not proof that PowerShell is
-absent from every attended host or from WorkflowOrchestrator's unattended
-runtime. Probe the actual candidate-validation execution contexts, including
-executable resolution, supported version, minimal launch and artifact access.
+The reviewed configuration promotion and source selector cutover put unified
+verification guidance on the canonical main branch. Five existing, receipt-owned
+project package updates changed 13 personal files and passed exact hash and
+receipt postflight. Three other managed worktrees already resolved the same
+guidance through their existing links and unchanged user bootstrap. All eight
+applicable worktrees in the rollout were accounted for; no extra package was
+installed, no tracked project files changed, and active client reload was not
+inferred. Unrelated role refreshes were outside this scope.
 
-ProjectVerification owns its runtime requirements, deterministic availability
-checks and unified verification behavior; it must not become a runtime
-installer. Runtime provisioning belongs to the execution host/integration
-layer: WorkflowOrchestrator owns the immediate cloud candidate-validator
-bootstrap and unattended feasibility check, using a supported host-provided
-runtime or an explicitly authorized isolated, version-pinned and
-integrity-verified PowerShell distribution. No implicit downloads, system
-installation, live schedule changes or duplicate project-specific installers.
-The [DeveloperEnvironment external development-tool provisioning roadmap](https://github.com/Fraggis/DeveloperEnvironment/blob/feature/user-scoped-configurations/Docs/Tracking.md#provision-external-development-tools)
-remains the long-term shared orchestration owner. Its current Windows/PowerShell
-prerequisites cannot bootstrap a Linux host on which PowerShell is unavailable.
-Keep initial host runtime bootstrap separate from tools that require PowerShell
-and avoid making the full provisioning roadmap a P1 prerequisite.
-
-The [ORCH-19 host integration](https://github.com/Fraggis/WorkflowOrchestrator/blob/feature/cloud-verification-runtime/IMPROVEMENTS.md#cloud-verification-runtime-feasibility-and-bootstrap-orch-19)
-now demonstrates this route in both actual ChatGPT verification contexts.
-The opted-in validator at `09952b6` used the exact ProjectVerification P1
-candidate `e741b3b`, materialized its manifest FileList by verified Git blob
-identity, and provisioned an isolated integrity-verified PowerShell 7.7.1
-on Linux x86-64 with Node 24.24.0 and Python 3.12.16. Both attended and
-fresh unattended candidate runs passed **173/173** (109 central Node, 42
-central Python, 22 JobSearch Node), with no failures, skips or not-run tests
-and all native, wrapper and process exits zero. The unattended result was
-read back from the completed, disabled one-off task. The current candidate
-`a85bc9d` differs from `e741b3b` only in `Tracking.md`; this runtime/module
-evidence remains applicable. The hosted Windows package evidence remains
-separate. No need to rerun unchanged passing checks solely for a documentation
-change or missing audit-only observations.
-
-This completes representative isolated cloud-host compatibility evidence,
-not live migration or formal acceptance. Keep the Python launcher and pins
-until separately authorized, verified migration. Work in consumer or
-provisioning repositories requires separate scoped authorization.
-
-- [x] Improve the public-facing README, establish Development guidance, add
-  deterministic CI and repository ignore rules. Present the project as reusable
-  native verification for human and AI-assisted development, not as a collection
-  of internal tools.
-- [ ] Migrate existing consumers to reviewed unified entry points, including
-  DeveloperEnvironment's repository-local launchers. Preserve project-specific
-  test selection, build prerequisites, package checks and CI behavior. Update
-  configuration mappings and verified revision pins as needed. Retire legacy
-  entry points and duplicate launchers only after equivalent behavior and
-  consumer installation are demonstrated. Confirm stronger physical
-  source-checkout isolation if required.
-- [x] For WorkflowOrchestrator and JobSearch, establish PowerShell availability
-  via isolated provisioning in actual attended and unattended ChatGPT
-  verification hosts; verify pinned installation/invocation, compact JSON
-  result consumption, counts/outcomes and exit-code handling against the
-  representative existing candidate-validator contract (ORCH-19 above).
-- [ ] Migrate the live consumer pins only after separately authorized migration
-  and applicable acceptance. Retain the frozen legacy pins until then. Migrate
-  AgentAudit's installed PowerShell module separately.
-- [x] Prepare versioned candidate archives and documented module installation.
-  Evaluate PowerShell Gallery and provisioning; stable publication remains gated.
-- [x] Define diagnostic retention management.
-
-#### P1 migration sequencing and completion gate
-
-The remaining P1 MVP is adoption of the single unified command and removal of
-duplicated legacy implementation after adoption is verified. The reviewed
-module candidate is `e741b3b8a20dedf30cf71868c902c25ef4312939`; subsequent changes through `62bff47`
-are tracker-only. The distribution correction changes only packaging workflow
-and guidance, not the module pin or runtime inputs. Use an exact immutable
-candidate (or a separately reviewed successor), not a moving feature head.
-Reuse the Windows isolated module and cloud compatibility evidence above;
-reverify only affected consumer surfaces.
-
-Prepare the independent consumer migration candidates in parallel: the public
-DeveloperEnvironment Pester integration, the separate installed Pester consumer,
-and the cloud Node/unittest validator and its domain consumer. The latter two
-cloud-side repositories share one runtime bootstrap/result contract and should
-be coordinated as one workstream; do not introduce a second provisioning path.
-Keep each repository on its separately designated feature branch. Preserve
-existing CI, static analysis, release/package checks, literal test selections,
-counts, native/normalized exit semantics and rollback pins. A candidate branch
-or documentation change is not live adoption.
-
-Record the actual migrated consumer revisions and working installation or
-invocation evidence before marking their individual gates complete. Prepare
-migration candidates now regardless of unsupported historical audit-only
-observations; assess candidate acceptance separately using the current shared
-policy. Promote the reviewed module candidate and consumer changes only with
-applicable explicit authorization, in dependency order; publish a versioned
-module artifact first if consumers require it. Update shared verification
-guidance to prefer the unified command once the approved distribution and
-consumer path are established. Only after all known consumers have demonstrably
-migrated, remove the root legacy launchers, duplicate adapters/workers, obsolete
-legacy-specific tests, docs and packaging references; retain meaningful
-behavioral regression tests under the unified hierarchy. Preserve prior
-immutable revision rollback access and communicate the breaking change. Verify
-the resulting package, CI and absence of live legacy references. This is the
-final P1 checkpoint; do not start P2 or broader provisioning work.
+After adoption, the single installed legacy `PowerShellVerification` 0.1.0
+version was moved to reversible, non-discoverable quarantine. All three rollback
+files retained their exact hashes. Fresh PowerShell discovery no longer found
+the legacy module and successfully imported `Invoke-ProjectVerification`
+from unified 0.1.0; its 15 installed files were unchanged. Existing supported
+rollback pins and
+[historical launcher instructions](https://github.com/Fraggis/ProjectVerification/blob/17a3497cfb5042eb7e01a48382509b1519602ed4/Docs/LegacyLaunchers.md)
+remain available at immutable revisions. This closeout did not rerun product
+tests or change production pins. Later framework expansion, broader distribution
+or stable release requires its own applicable acceptance and authorization.
 
 ### P2 — framework expansion and additional verification
 
