@@ -8,14 +8,16 @@ function Invoke-ProjectVerification {
     .PARAMETER ProjectRoot
     Existing filesystem directory against which selection is resolved.
     .PARAMETER Framework
-    Pester, PythonUnittest, or NodeTest. If omitted, use project configuration
+    Pester, PythonUnittest, NodeTest, or Mocha. If omitted, use project configuration
     or unambiguous evidence from the selection and project metadata.
     .PARAMETER TestPath
-    Literal Pester or Node files, absolute or relative to ProjectRoot.
+    Literal Pester, NodeTest, or Mocha files, absolute or relative to ProjectRoot.
     .PARAMETER DiscoverPath
     Literal unittest discovery directory, absolute or relative to ProjectRoot.
     .PARAMETER TimeoutSeconds
     Test process deadline in seconds (1 through 3600, default 120).
+    .PARAMETER MochaLauncher
+    Literal Node launcher script for an opted-in hosted Mocha runner. Required for Mocha.
     .EXAMPLE
     Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath './Tests/Example.Tests.ps1'
     #>
@@ -26,7 +28,8 @@ function Invoke-ProjectVerification {
         [string]$Framework,
         [string[]]$TestPath = @(),
         [string]$DiscoverPath,
-        [int]$TimeoutSeconds = 120
+        [int]$TimeoutSeconds = 120,
+        [string]$MochaLauncher
     )
 
     $ErrorActionPreference = 'Stop'
@@ -60,7 +63,7 @@ function Invoke-ProjectVerification {
         $result.resolution = $resolved.method
 
         if (($result.framework -eq 'PythonUnittest') -ne [bool]$selection.Directory) {
-            throw 'PythonUnittest requires -DiscoverPath; Pester and NodeTest require -TestPath.'
+            throw 'PythonUnittest requires -DiscoverPath; Pester, NodeTest and Mocha require -TestPath.'
         }
         if ($result.framework -eq 'Pester' -and @($selection.Files -notlike '*.Tests.ps1').Count) {
             throw 'Pester requires files named *.Tests.ps1.'
@@ -68,6 +71,13 @@ function Invoke-ProjectVerification {
         if ($result.framework -eq 'NodeTest' -and @($selection.Files -match '[*?\[\]{}!()]').Count) {
             throw 'NodeTest requires literal paths without glob metacharacters.'
         }
+
+        if ($result.framework -eq 'Mocha') {
+            if (!$MochaLauncher) { throw 'Mocha requires -MochaLauncher.' }
+            $launcher = Get-Item -LiteralPath ([IO.Path]::GetFullPath($MochaLauncher, $root.FullName))
+            if ($launcher -isnot [IO.FileInfo]) { throw 'MochaLauncher must be an existing filesystem file.' }
+        }
+        elseif ($PSBoundParameters.ContainsKey('MochaLauncher')) { throw 'MochaLauncher is only supported with Mocha.' }
 
         $run = New-VerificationRunDirectory $root.FullName
         $result.resultPath = Join-Path $run 'result.json'
@@ -80,6 +90,7 @@ function Invoke-ProjectVerification {
                 New-PesterVerificationCommand $selection $run $result
             }
             'NodeTest' { New-NodeVerificationCommand $root.FullName $selection $run $result.resultPath }
+            'Mocha' { New-MochaVerificationCommand $root.FullName $selection $run $result.resultPath $launcher.FullName }
             'PythonUnittest' { New-PythonVerificationCommand $root.FullName $selection $run $result.resultPath }
         }
         $result.details.runtimeVersion = $command.Version
@@ -102,6 +113,7 @@ function Invoke-ProjectVerification {
             switch ($result.framework) {
                 'Pester' { Set-PesterVerificationResult $result $raw $selection }
                 'NodeTest' { Set-NodeVerificationResult $result $raw }
+                'Mocha' { Set-MochaVerificationResult $result $raw $selection }
                 'PythonUnittest' { Set-PythonVerificationResult $result $raw }
             }
         }

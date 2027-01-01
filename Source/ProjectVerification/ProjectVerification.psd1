@@ -14,6 +14,8 @@
         'Private/Result.ps1'
         'Private/Selection.ps1'
         'Private/VerificationProcessScope.cs'
+        'Adapters/Mocha/Mocha.ps1'
+        'Adapters/Mocha/MochaReporter.cjs'
         'Adapters/NodeTest/NodeReporter.cjs'
         'Adapters/NodeTest/NodeTest.ps1'
         'Adapters/Pester/Pester.ps1'

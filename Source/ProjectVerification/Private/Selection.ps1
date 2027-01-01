@@ -1,10 +1,10 @@
-$script:verificationFrameworks = @('Pester', 'PythonUnittest', 'NodeTest')
+$script:verificationFrameworks = @('Pester', 'PythonUnittest', 'NodeTest', 'Mocha')
 $script:nodeTestName = '\.test\.(?:js|cjs|mjs)$'
 
 function Resolve-VerificationFramework($Root, $Requested, $Files, $Discovery) {
     if ($null -ne $Requested) {
         $name = $script:verificationFrameworks -eq $Requested
-        if (!$name) { throw 'Specify Pester, PythonUnittest, or NodeTest using -Framework.' }
+        if (!$name) { throw 'Specify Pester, PythonUnittest, NodeTest, or Mocha using -Framework.' }
         return @{ name = $name[0]; method = 'explicit' }
     }
 
