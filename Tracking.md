@@ -10,7 +10,7 @@ P1 integration, managed configuration distribution, and scoped legacy
 retirement are complete; see the P1 closeout below. Candidate acceptance
 is separate from unsupported audit-only observations. AgentAudit's prospective
 MVP was released; retrospective evaluation remains deferred and the original
-audit verdict is unchanged. P2 has not started.
+audit verdict is unchanged. P2 hosted Mocha has a verified feature candidate; see below.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -294,8 +294,20 @@ or stable release requires its own applicable acceptance and authorization.
 - [ ] Add pytest support.
 - [ ] Add LLVM lit and GoogleTest adapters, preserving focused selection,
   build/rebuild requirements and native structured results.
-- [ ] Add a Mocha adapter for VS Code CMake Tools; preserve native Node test
-  support and each framework's distinct discovery and reporting semantics.
+- **Hosted Mocha MVP — verified feature candidate.** On `feature/mocha-adapter`,
+  the [hosted launcher contract](Docs/ResultContract.md#hosted-mocha) uses the
+  existing process supervisor and an opt-in Mocha 11 reporter. Literal file
+  selection, native outcomes, exit and bounded diagnostics are preserved;
+  native Node Test remains separate. No runtime installation or release.
+  Independent review of `4cd2bc9` closed dry-run, extra hook-only registration,
+  and duplicate terminal outcome findings. The named Tester passed 36/36
+  initial selected cases (Mocha, selection, process, package and NodeTest),
+  then 16/16 packaged Mocha cases after the corrections, with both exits
+  zero in both runs. These are separate runs, not additive. Verified on
+  Windows with PowerShell 7.7.1, Pester 6.2.0, Node 26.15.0 and Mocha 11.7.5.
+  Next: separately authorize the CMake Tools hosted opt-in and verify its two
+  focused suites on the frozen consumer candidate. No consumer integration,
+  Node 24 Mocha run, stable release or main promotion is claimed.
 - [ ] Investigate reusable static analysis and other deterministic verification
   capabilities without expanding the shared test contract prematurely.
 
