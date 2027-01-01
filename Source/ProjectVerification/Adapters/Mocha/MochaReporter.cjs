@@ -6,7 +6,7 @@ const path = require('node:path');
 // Mocha constructs this reporter after loading test files and before running them.
 module.exports = class MochaReporter {
     constructor(runner, options) {
-        if (options.parallel || options.delay || options.grep || options.invert) {
+        if (options.parallel || options.delay || options.grep || options.invert || options.dryRun) {
             throw new Error('Hosted verification requires a single serial Mocha runner with file-only selection.');
         }
         const resultPath = process.env.PROJECT_VERIFICATION_RESULT;
@@ -16,15 +16,22 @@ module.exports = class MochaReporter {
         };
         const selection = JSON.parse(process.env.PROJECT_VERIFICATION_MOCHA_FILES);
         const selected = new Set(selection.map(normalize));
+        const registered = options.files.map(normalize);
+        if (registered.length !== selection.length || new Set(registered).size !== selection.length ||
+            !registered.every(file => selected.has(file))) {
+            throw new Error('Mocha did not register the exact requested selection.');
+        }
         const files = new Map();
+        const pending = new Set();
         const counts = { discovered: 0, passed: 0, failed: 0, skipped: 0, notRun: 0 };
         runner.suite.eachTest(test => {
             if (!test.file || !selected.has(normalize(test.file))) {
                 throw new Error('Mocha loaded a test outside the requested selection.');
             }
             files.set(normalize(test.file), path.resolve(test.file));
-            counts.discovered++;
+            pending.add(test);
         });
+        counts.discovered = pending.size;
         if (runner.suite.hasOnly() || runner.total !== counts.discovered) {
             throw new Error('Hosted verification requires all tests in the selected files.');
         }
@@ -35,11 +42,16 @@ module.exports = class MochaReporter {
         const failures = [];
         let omittedDiagnostics = 0;
         let executionError = false;
-        runner.on('pass', () => counts.passed++);
-        runner.on('pending', () => counts.skipped++);
+        const record = (test, outcome) => {
+            // Mocha 11 clones retries and links each clone to the original test.
+            if (pending.delete(test.retriedTest() || test)) counts[outcome]++;
+            else executionError = true;
+        };
+        runner.on('pass', test => record(test, 'passed'));
+        runner.on('pending', test => record(test, 'skipped'));
         runner.on('fail', (runnable, error) => {
             console.error(error.stack || String(error));
-            if (runnable.type === 'test') counts.failed++;
+            if (runnable.type === 'test') record(runnable, 'failed');
             else executionError = true;
             if (failures.length >= 5) {
                 omittedDiagnostics++;
@@ -52,7 +64,7 @@ module.exports = class MochaReporter {
             });
         });
         runner.once('end', () => {
-            counts.notRun = counts.discovered - counts.passed - counts.failed - counts.skipped;
+            counts.notRun = pending.size;
             const success = runner.failures === 0;
             fs.writeFileSync(resultPath, JSON.stringify({
                 files: [...files.values()], counts, success, executionError, failures, omittedDiagnostics

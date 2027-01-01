@@ -110,9 +110,9 @@ Describe 'Hosted Mocha packaged adapter' {
         $result.counts | Should -BeNullOrEmpty
     }
 
-    It 'rejects an unselected native test before its body runs' {
+    It 'rejects an extra hook-only file before the hook runs' {
         New-MochaFixture 'selected.cjs' "it('selected', () => {});"
-        New-MochaFixture 'extra.cjs' "it('extra', () => require('node:fs').writeFileSync('executed-extra', 'yes'));"
+        New-MochaFixture 'extra.cjs' "before(() => require('node:fs').writeFileSync('executed-extra', 'yes'));"
         New-MochaFixture 'widen.cjs' @'
 const Mocha = require(process.env.PROJECT_VERIFICATION_TEST_MOCHA);
 const mocha = new Mocha({ reporter: process.env.PROJECT_VERIFICATION_MOCHA_REPORTER });
@@ -121,6 +121,38 @@ mocha.addFile('selected.cjs').addFile('extra.cjs').run();
         $result = Invoke-MochaFixture 'selected.cjs' 15 'widen.cjs'
         $result.outcome | Should -BeExactly 'execution-error'
         Test-Path -LiteralPath (Join-Path $project 'executed-extra') | Should -BeFalse
+    }
+
+    It 'rejects dry-run successes without executed test bodies' {
+        New-MochaFixture 'dry.cjs' "it('would fail', () => { throw Error('not executed'); });"
+        $source = (Get-Content -LiteralPath (Join-Path $project 'hosted.cjs') -Raw).Replace('mocha.run(', 'mocha.dryRun().run(')
+        New-MochaFixture 'dry-host.cjs' $source
+        $result = Invoke-MochaFixture 'dry.cjs' 15 'dry-host.cjs'
+        $result.outcome | Should -BeExactly 'execution-error'
+        $result.counts | Should -BeNullOrEmpty
+    }
+
+    It 'counts a successful retry as one native test' {
+        New-MochaFixture 'retry.cjs' @'
+it('retry', function () {
+    this.retries(1);
+    if (!this.test.currentRetry()) throw Error('retry once');
+});
+'@
+        $result = Invoke-MochaFixture 'retry.cjs'
+        $result.outcome | Should -BeExactly 'passed'
+        $result.counts.discovered | Should -Be 1
+        $result.counts.passed | Should -Be 1
+    }
+
+    It 'rejects duplicate native terminal outcomes as an execution error' {
+        New-MochaFixture 'duplicate.cjs' "it('duplicate', done => { done(); done(); }); it('never runs', () => {});"
+        $source = (Get-Content -LiteralPath (Join-Path $project 'hosted.cjs') -Raw).Replace('mocha.run(', 'mocha.bail().run(')
+        New-MochaFixture 'bail-host.cjs' $source
+        $result = Invoke-MochaFixture 'duplicate.cjs' 15 'bail-host.cjs'
+        $result.outcome | Should -BeExactly 'execution-error'
+        $result.nativeExitCode | Should -Be 1
+        $result.counts | Should -BeNullOrEmpty
     }
 
     It 'rejects a host exit inconsistent with a completed native pass' {

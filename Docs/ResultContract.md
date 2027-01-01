@@ -70,8 +70,11 @@ if (reporter) {
 ```
 
 The host must run one serial Mocha runner. Do not mix this selection with
-grep, `.only`, delayed discovery or additional file registration. The packaged
-reporter records native runnable outcomes in a fresh run-owned result file.
+grep, `.only`, dry run, delayed discovery or additional file registration. Mocha
+loads test files before creating the reporter, so the host must register only
+the requested files; the reporter rejects mismatched registration before test
+bodies or hooks run. It records native runnable outcomes in a fresh run-owned
+result file.
 A partial file selection, runner or hook error, missing result, or conflicting
 exit cannot pass. An empty or entirely skipped run with a clean exit is blocked.
 The launcher forwards host success as exit 0 and completed test failure as
