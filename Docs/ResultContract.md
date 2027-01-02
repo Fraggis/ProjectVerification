@@ -9,7 +9,7 @@ Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework PythonUnittest -Dis
 ```
 
 `-ProjectRoot` is an existing filesystem directory. Select literal files with
-`-TestPath` (Pester and Node) or one literal discovery directory with
+`-TestPath` (Pester, NodeTest and Mocha) or one literal discovery directory with
 `-DiscoverPath` (unittest's native `test*.py` discovery). Relative paths resolve
 against the project root, not the caller's working directory. Do not mix the
 two selections. Duplicate file paths are rejected. Node paths containing glob
@@ -37,6 +37,49 @@ directory, with wildcard-escaped literal file paths. `-TimeoutSeconds` defaults 
 
 The selected framework must still support the supplied selection. Detection
 never widens it or depends on installed executables or generic extensions.
+
+## Hosted Mocha
+
+Use Node 24+ and the project's existing Mocha 11 installation. Build first, then
+pass the Node launcher and the exact built test files:
+
+```powershell
+Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Mocha `
+    -MochaLauncher './out/launch-tests.js' -TestPath './out/example.test.js'
+```
+
+The launcher runs from the project root and must wait for the hosted test
+process. Preserve the environment when starting that process. The hosted
+entry point must opt in: when `PROJECT_VERIFICATION_MOCHA_REPORTER` is set,
+use that absolute path as Mocha's `reporter` option and register **only** the
+absolute files in the JSON array `PROJECT_VERIFICATION_MOCHA_FILES`. Use the
+existing runner configuration, hooks and host setup. Outside verification,
+keep the project's usual selection and reporting. For example, inside an
+existing CommonJS Mocha entry point:
+
+```js
+const reporter = process.env.PROJECT_VERIFICATION_MOCHA_REPORTER;
+if (reporter) {
+    mocha.reporter(reporter);
+    for (const file of JSON.parse(process.env.PROJECT_VERIFICATION_MOCHA_FILES)) {
+        mocha.addFile(file);
+    }
+} else {
+    // Keep the host's ordinary selection and reporter.
+}
+```
+
+The host must run one serial Mocha runner. Do not mix this selection with
+grep, `.only`, dry run, delayed discovery or additional file registration. Mocha
+loads test files before creating the reporter, so the host must register only
+the requested files; the reporter rejects mismatched registration before test
+bodies or hooks run. It records native runnable outcomes in a fresh run-owned
+result file.
+A partial file selection, runner or hook error, missing result, or conflicting
+exit cannot pass. An empty or entirely skipped run with a clean exit is blocked.
+The launcher forwards host success as exit 0 and completed test failure as
+exit 1; the wrapper preserves the observed launcher exit separately. Test
+failures retain full errors in the native stderr log and bounded JSON diagnostics.
 
 ## Result and exit status
 
@@ -85,7 +128,7 @@ not the machine from untrusted test code.
 Only the directory under `Source/ProjectVerification` is the new installable
 module. It has no dependency on the checkout, the legacy module, or the legacy
 Python launcher. It requires PowerShell 7.7.1 and only the selected adapter's
-additional runtime: Pester 6.2.0, Node 24+, or Python 3.11+.
+additional runtime: Pester 6.2.0, Node 24+ (plus project-supplied Mocha 11 for hosted Mocha), or Python 3.11+.
 
 Retain the root legacy launchers and their existing companion files unchanged
 while consumers migrate. Native helpers are reused in the new package; any

@@ -34,6 +34,7 @@ Invoke-ProjectVerification -ProjectRoot $PWD.Path -Framework Pester -TestPath '.
 $verificationExit = $LASTEXITCODE
 ~~~
 
+For hosted Mocha, see the [launcher and reporter contract](Docs/ResultContract.md#hosted-mocha).
 For Node use `-Framework NodeTest -TestPath './tests/example.test.cjs'`. For
 unittest use `-Framework PythonUnittest -DiscoverPath './tests'`. Select one
 framework per invocation. Test paths are literal and relative to the project,

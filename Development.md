@@ -33,6 +33,13 @@ The [Windows workflow](.github/workflows/verify.yml) runs this with pinned
 Node 24 and 26 and Python, and verifies the PowerShell and Pester archive
 hashes before extracting them into runner-owned storage.
 
+For the opt-in hosted Mocha fixture, set `PROJECT_VERIFICATION_TEST_MOCHA`
+to an existing Mocha 11 package directory and select
+[`Tests/Adapters/Mocha/Mocha.Tests.ps1`](Tests/Adapters/Mocha/Mocha.Tests.ps1)
+through the same pinned Pester bootstrap. It exercises a real Mocha runner in a
+child Node host using the staged package, without installing a package or
+running a consumer extension. The ordinary CI suite has no Mocha dependency.
+
 ## Build and install a candidate
 
 Build from an exact reviewed revision or an explicitly identified local

@@ -10,7 +10,7 @@ P1 integration, managed configuration distribution, and scoped legacy
 retirement are complete; see the P1 closeout below. Candidate acceptance
 is separate from unsupported audit-only observations. AgentAudit's prospective
 MVP was released; retrospective evaluation remains deferred and the original
-audit verdict is unchanged. P2 has not started.
+audit verdict is unchanged. P2 hosted Mocha has a verified feature candidate; see below.
 
 ### Branch strategy and acceptance checkpoints
 
@@ -294,8 +294,35 @@ or stable release requires its own applicable acceptance and authorization.
 - [ ] Add pytest support.
 - [ ] Add LLVM lit and GoogleTest adapters, preserving focused selection,
   build/rebuild requirements and native structured results.
-- [ ] Add a Mocha adapter for VS Code CMake Tools; preserve native Node test
-  support and each framework's distinct discovery and reporting semantics.
+- **Hosted Mocha MVP — verified feature candidate.** On `feature/mocha-adapter`,
+  the [hosted launcher contract](Docs/ResultContract.md#hosted-mocha) uses the
+  existing process supervisor and an opt-in Mocha 11 reporter. Literal file
+  selection, native outcomes, exit and bounded diagnostics are preserved;
+  native Node Test remains separate. No runtime installation or release.
+  Independent review of `4cd2bc9` closed dry-run, extra hook-only registration,
+  and duplicate terminal outcome findings. The named Tester passed 36/36
+  initial selected cases (Mocha, selection, process, package and NodeTest),
+  then 16/16 packaged Mocha cases after the corrections, with both exits
+  zero in both runs. These are separate runs, not additive. Verified on
+  Windows with PowerShell 7.7.1, Pester 6.2.0, Node 26.15.0 and Mocha 11.7.5.
+  Subsequent consumer verification against this exact adapter revision established
+  hosted CMake Tools focused suites (47/47), an actual packaged Windows extension
+  matrix (8/8), and a stacked consumer's focused hosted (4/4) and local coverage
+  workflow (3/3), with independent semantic review reported. These are separate
+  consumer checks, not additive adapter test counts or a substitute for the
+  adapter's own regression suite. The consumer results use Node 26 and Mocha 11.
+  The existing Windows Node 24/26 full regression and package jobs passed
+  [CI run 53303111936](https://github.com/Fraggis/ProjectVerification/actions/runs/53303111936)
+  on `09a2a8f`. The hosted Mocha fixture subsequently passed **16/16** on
+  Windows with Node 24.24.0, Mocha 11.7.5, PowerShell 7.7.1 and Pester 6.2.0
+  via the pinned bootstrap: all native/wrapper/outer exits zero, no skips,
+  not-run tests, or timeout. The runtime tree (`e4020e5`), fixture and package
+  builder identities match the reviewed candidate. The Node 26 focused
+  evidence remains bound to the same runtime; no independent process-audit
+  Pass is claimed. [PR #4](https://github.com/Fraggis/ProjectVerification/pull/4)
+  is the authoritative promotion record, including final CI after this
+  documentation-only reconciliation. No stable release or installed-module
+  update is authorized or claimed.
 - [ ] Investigate reusable static analysis and other deterministic verification
   capabilities without expanding the shared test contract prematurely.
 
