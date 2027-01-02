@@ -305,9 +305,17 @@ or stable release requires its own applicable acceptance and authorization.
   then 16/16 packaged Mocha cases after the corrections, with both exits
   zero in both runs. These are separate runs, not additive. Verified on
   Windows with PowerShell 7.7.1, Pester 6.2.0, Node 26.15.0 and Mocha 11.7.5.
-  Next: separately authorize the CMake Tools hosted opt-in and verify its two
-  focused suites on the frozen consumer candidate. No consumer integration,
-  Node 24 Mocha run, stable release or main promotion is claimed.
+  Subsequent consumer verification against this exact adapter revision established
+  hosted CMake Tools focused suites (47/47), an actual packaged Windows extension
+  matrix (8/8), and a stacked consumer's focused hosted (4/4) and local coverage
+  workflow (3/3), with independent semantic review reported. These are separate
+  consumer checks, not additive adapter test counts or a substitute for the
+  adapter's own regression suite. The consumer results use Node 26 and Mocha 11.
+  Promotion to `main` is authorized subject to applicable verification and review:
+  the existing full CI regression/package matrix and the focused hosted Mocha
+  fixture on Node 24 remain to be established for the final candidate. The
+  Node 26 focused evidence remains bound to the unchanged adapter runtime.
+  No stable release, installed-module update, or main promotion is claimed yet.
 - [ ] Investigate reusable static analysis and other deterministic verification
   capabilities without expanding the shared test contract prematurely.
 
