@@ -311,11 +311,18 @@ or stable release requires its own applicable acceptance and authorization.
   workflow (3/3), with independent semantic review reported. These are separate
   consumer checks, not additive adapter test counts or a substitute for the
   adapter's own regression suite. The consumer results use Node 26 and Mocha 11.
-  Promotion to `main` is authorized subject to applicable verification and review:
-  the existing full CI regression/package matrix and the focused hosted Mocha
-  fixture on Node 24 remain to be established for the final candidate. The
-  Node 26 focused evidence remains bound to the unchanged adapter runtime.
-  No stable release, installed-module update, or main promotion is claimed yet.
+  The existing Windows Node 24/26 full regression and package jobs passed
+  [CI run 53303111936](https://github.com/Fraggis/ProjectVerification/actions/runs/53303111936)
+  on `09a2a8f`. The hosted Mocha fixture subsequently passed **16/16** on
+  Windows with Node 24.24.0, Mocha 11.7.5, PowerShell 7.7.1 and Pester 6.2.0
+  via the pinned bootstrap: all native/wrapper/outer exits zero, no skips,
+  not-run tests, or timeout. The runtime tree (`e4020e5`), fixture and package
+  builder identities match the reviewed candidate. The Node 26 focused
+  evidence remains bound to the same runtime; no independent process-audit
+  Pass is claimed. [PR #4](https://github.com/Fraggis/ProjectVerification/pull/4)
+  is the authoritative promotion record, including final CI after this
+  documentation-only reconciliation. No stable release or installed-module
+  update is authorized or claimed.
 - [ ] Investigate reusable static analysis and other deterministic verification
   capabilities without expanding the shared test contract prematurely.
 
